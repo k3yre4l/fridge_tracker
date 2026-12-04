@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Продукты</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        :root {
+            --bg: var(--tg-theme-bg-color, #18222d);
+            --secondary-bg: var(--tg-theme-secondary-bg-color, #212d3b);
+            --text: var(--tg-theme-text-color, #ffffff);
+            --hint: var(--tg-theme-hint-color, #8b9bb4);
+            --button: var(--tg-theme-button-color, #2ea6ff);
+            --button-text: var(--tg-theme-button-text-color, #ffffff);
+            --danger: #e53935;
+            --success: #43a047;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { background-color: var(--bg); color: var(--text); padding: 12px; padding-bottom: 80px; }
+
+        .center-msg { text-align: center; margin-top: 60px; padding: 20px; color: var(--hint); line-height: 1.5; }
+        .id-box { background: var(--secondary-bg); color: var(--text); padding: 10px 16px; border-radius: 10px; font-family: monospace; font-size: 18px; display: inline-block; margin-top: 12px; user-select: all; }
+
+        /* Шапка с названием пространства и переключателем */
+        .header-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+        .space-switcher { display: flex; gap: 8px; overflow-x: auto; flex: 1; padding-bottom: 2px; }
+        .space-pill { background: var(--secondary-bg); color: var(--hint); border: 1px solid rgba(255,255,255,0.08); padding: 8px 14px; border-radius: 20px; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: 0.2s; }
+        .space-pill.active { background: rgba(46, 166, 255, 0.2); color: var(--button); border-color: var(--button); }
+        .btn-rename-space { background: var(--secondary-bg); color: var(--hint); border: 1px solid rgba(255,255,255,0.08); border-radius: 20px; padding: 8px 12px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+
+        /* Вкладки Купить / Дома */
+        .tabs { display: flex; background: var(--secondary-bg); border-radius: 12px; padding: 4px; margin-bottom: 14px; }
+        .tab { flex: 1; text-align: center; padding: 10px; border-radius: 9px; font-weight: 600; font-size: 15px; cursor: pointer; transition: 0.2s; color: var(--hint); }
+        .tab.active { background: var(--button); color: var(--button-text); }
+
+        /* Форма добавления */
+        .add-form { display: flex; gap: 8px; margin-bottom: 16px; }
+        .add-form input { background: var(--secondary-bg); border: 1px solid rgba(255,255,255,0.08); color: var(--text); padding: 12px; border-radius: 10px; font-size: 15px; outline: none; }
+        .add-form input#nameInput { flex: 2; }
+        .add-form input#qtyInput { flex: 1; min-width: 75px; }
+        .add-form button { background: var(--button); color: var(--button-text); border: none; border-radius: 10px; padding: 0 16px; font-size: 20px; font-weight: bold; cursor: pointer; }
+
+        /* Список */
+        .list { display: flex; flex-direction: column; gap: 8px; }
+        .item { background: var(--secondary-bg); padding: 12px; border-radius: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .item-info { flex: 1; cursor: pointer; }
+        .item-name { font-size: 16px; font-weight: 500; }
+        .item-meta { font-size: 12px; color: var(--hint); margin-top: 3px; }
+        .qty-badge { background: rgba(255,255,255,0.1); padding: 2px 6px; border-radius: 6px; color: var(--text); font-weight: 500; margin-right: 6px; }
+
+        /* Кнопки действий */
+        .actions { display: flex; gap: 6px; }
+        .btn-icon { border: none; border-radius: 8px; padding: 8px 10px; font-size: 14px; font-weight: 600; cursor: pointer; color: #fff; }
+        .btn-move-home { background: var(--success); }
+        .btn-move-buy { background: var(--button); }
+        .btn-del { background: rgba(229, 57, 53, 0.2); color: var(--danger); }
+
+        .empty { text-align: center; color: var(--hint); margin-top: 40px; font-size: 15px; }
+
+        /* Модалки */
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); align-items: center; justify-content: center; padding: 16px; z-index: 100; }
+        .modal.open { display: flex; }
+        .modal-content { background: var(--secondary-bg); padding: 18px; border-radius: 14px; width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 12px; }
+        .modal-content h3 { font-size: 17px; }
+        .modal-content input { background: var(--bg); border: 1px solid rgba(255,255,255,0.1); color: var(--text); padding: 11px; border-radius: 9px; font-size: 15px; }
+        .modal-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
+        .modal-btns button { padding: 10px 16px; border-radius: 9px; border: none; font-weight: 600; cursor: pointer; }
+        .btn-cancel { background: transparent; color: var(--hint); }
+        .btn-save { background: var(--button); color: var(--button-text); }
+    </style>
+</head>
+<body>
+
+    <div id="loader" class="center-msg">Загрузка...</div>
+
+    <div id="deniedScreen" class="center-msg" style="display: none;">
+        <h3>⛔ Доступ закрыт</h3>
+        <p style="margin-top: 8px;">Перешли этот ID администратору для подключения к списку:</p>
+        <div class="id-box" id="userTgId"></div>
+    </div>
+
+    <div id="app" style="display: none;">
+        <div class="header-bar">
+            <div class="space-switcher" id="spaceSwitcher"></div>
+            <button class="btn-rename-space" id="renameSpaceBtn" title="Переименовать для себя">✏️ Имя</button>
+        </div>
+
+        <div class="tabs">
+            <div class="tab active" id="tab-buy">🛒 Купить (<span id="count-buy">0</span>)</div>
+            <div class="tab" id="tab-home">🏠 Дома (<span id="count-home">0</span>)</div>
+        </div>
+
+        <form class="add-form" id="addForm">
+            <input type="text" id="nameInput" placeholder="Что нужно купить..." required autocomplete="off">
+            <input type="text" id="qtyInput" placeholder="Кол-во" autocomplete="off">
+            <button type="submit">+</button>
+        </form>
+
+        <div class="list" id="itemsList"></div>
+    </div>
+
+    <!-- Модалка редактирования продукта -->
+    <div class="modal" id="editModal">
+        <div class="modal-content">
+            <h3>Редактировать продукт</h3>
+            <input type="hidden" id="editId">
+            <input type="text" id="editName" placeholder="Название">
+            <input type="text" id="editQty" placeholder="Количество (например: 2 шт, 500 г)">
+            <div class="modal-btns">
+                <button class="btn-cancel" id="cancelEditBtn">Отмена</button>
+                <button class="btn-save" id="saveEditBtn">Сохранить</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модалка переименования пространства -->
+    <div class="modal" id="spaceModal">
+        <div class="modal-content">
+            <h3>Как назвать этот список для вас?</h3>
+            <input type="text" id="spaceTitleInput" placeholder="Например: Наш дом">
+            <div class="modal-btns">
+                <button class="btn-cancel" id="cancelSpaceBtn">Отмена</button>
+                <button class="btn-save" id="saveSpaceBtn">Сохранить</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+        import {
+            getFirestore, doc, getDoc, setDoc, collection, query, where,
+            onSnapshot, addDoc, updateDoc, deleteDoc, serverTimestamp
+        } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAcl_SbOufWZXHACmeYa_nZmLCjeLZo3RU",
+            authDomain: "fridge-tracker-fbfe9.firebaseapp.com",
+            projectId: "fridge-tracker-fbfe9",
+            storageBucket: "fridge-tracker-fbfe9.firebasestorage.app",
+            messagingSenderId: "592905342330",
+            appId: "1:592905342330:web:e84ff10b4264e5b7e7dac3"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+        tg.ready();
+
+        let userProfile = null;
+        let currentSpace = '';
+        let currentTab = 'buy';
+        let items = [];
+        let unsubscribeItems = null;
+
+        function getSpaceTitle(spaceId) {
+            return userProfile?.space_names?.[spaceId] || `🏡 ${spaceId}`;
+        }
+
+        async function start() {
+            const tgUser = tg.initDataUnsafe?.user;
+            if (!tgUser || !tgUser.id) {
+                document.getElementById('loader').innerText = "Откройте приложение через Telegram.";
+                return;
+            }
+
+            try {
+                const cred = await signInAnonymously(auth);
+                const tgIdStr = String(tgUser.id);
+                const userRef = doc(db, "users", tgIdStr);
+                const userSnap = await getDoc(userRef);
+
+                if (!userSnap.exists() || !userSnap.data().spaces?.length) {
+                    document.getElementById('loader').style.display = 'none';
+                    document.getElementById('deniedScreen').style.display = 'block';
+                    document.getElementById('userTgId').innerText = tgUser.id;
+                    return;
+                }
+
+                // Привязываем текущую сессию Firebase к Telegram ID пользователя для проверки прав в Rules
+                const sessionRef = doc(db, "sessions", cred.user.uid);
+                const sessionSnap = await getDoc(sessionRef);
+                if (!sessionSnap.exists()) {
+                    await setDoc(sessionRef, { tg_id: tgIdStr });
+                }
+
+                userProfile = {
+                    id: tgIdStr,
+                    space_names: {},
+                    ...userSnap.data()
+                };
+
+                const savedSpace = localStorage.getItem('selected_space');
+                currentSpace = userProfile.spaces.includes(savedSpace) ? savedSpace : userProfile.spaces[0];
+
+                document.getElementById('loader').style.display = 'none';
+                document.getElementById('app').style.display = 'block';
+
+                renderSpaces();
+                subscribeToSpace(currentSpace);
+
+                if (!userProfile.space_names?.[currentSpace]) {
+                    openSpaceModal();
+                }
+            } catch (err) {
+                console.error(err);
+                document.getElementById('loader').innerText = "Ошибка подключения к базе: " + err.message;
+            }
+        }
+
+        function renderSpaces() {
+            const container = document.getElementById('spaceSwitcher');
+            container.innerHTML = '';
+            userProfile.spaces.forEach(spaceId => {
+                const pill = document.createElement('div');
+                pill.className = `space-pill ${spaceId === currentSpace ? 'active' : ''}`;
+                pill.innerText = getSpaceTitle(spaceId);
+                pill.onclick = () => {
+                    if (currentSpace === spaceId) return;
+                    currentSpace = spaceId;
+                    localStorage.setItem('selected_space', spaceId);
+                    if (tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+                    renderSpaces();
+                    subscribeToSpace(spaceId);
+                };
+                container.appendChild(pill);
+            });
+        }
+
+        function subscribeToSpace(spaceId) {
+            if (unsubscribeItems) unsubscribeItems();
+            const q = query(collection(db, "items"), where("space_id", "==", spaceId));
+            unsubscribeItems = onSnapshot(q, (snapshot) => {
+                items = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                items.sort((a, b) => (b.created_at?.seconds || 0) - (a.created_at?.seconds || 0));
+                render();
+            });
+        }
+
+        function render() {
+            const buyItems = items.filter(i => i.status === 'buy');
+            const homeItems = items.filter(i => i.status === 'home');
+
+            document.getElementById('count-buy').innerText = buyItems.length;
+            document.getElementById('count-home').innerText = homeItems.length;
+
+            const filtered = currentTab === 'buy' ? buyItems : homeItems;
+            const listEl = document.getElementById('itemsList');
+            listEl.innerHTML = '';
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = `<div class="empty">${currentTab === 'buy' ? 'Список покупок пуст 🎉' : 'Дома пока ничего не записано'}</div>`;
+                return;
+            }
+
+            filtered.forEach(item => {
+                const row = document.createElement('div');
+                row.className = 'item';
+
+                const info = document.createElement('div');
+                info.className = 'item-info';
+                info.innerHTML = `
+                    <div class="item-name">${escapeHtml(item.name)}</div>
+                    <div class="item-meta">
+                        ${item.quantity ? `<span class="qty-badge">${escapeHtml(item.quantity)}</span>` : ''}
+                        <span>доб. ${escapeHtml(item.added_by || '')}</span>
+                    </div>
+                `;
+                info.onclick = () => openEdit(item);
+
+                const actions = document.createElement('div');
+                actions.className = 'actions';
+
+                const moveBtn = document.createElement('button');
+                if (currentTab === 'buy') {
+                    moveBtn.className = 'btn-icon btn-move-home';
+                    moveBtn.innerText = '✓ Купил';
+                    moveBtn.onclick = () => toggleStatus(item.id, 'home');
+                } else {
+                    moveBtn.className = 'btn-icon btn-move-buy';
+                    moveBtn.innerText = '🛒 Кончилось';
+                    moveBtn.onclick = () => toggleStatus(item.id, 'buy');
+                }
+
+                const delBtn = document.createElement('button');
+                delBtn.className = 'btn-icon btn-del';
+                delBtn.innerText = '✕';
+                delBtn.onclick = () => removeItem(item.id);
+
+                actions.appendChild(moveBtn);
+                actions.appendChild(delBtn);
+                row.appendChild(info);
+                row.appendChild(actions);
+                listEl.appendChild(row);
+            });
+        }
+
+        document.getElementById('tab-buy').onclick = () => {
+            currentTab = 'buy';
+            document.getElementById('tab-buy').classList.add('active');
+            document.getElementById('tab-home').classList.remove('active');
+            document.getElementById('nameInput').placeholder = 'Что нужно купить...';
+            render();
+        };
+
+        document.getElementById('tab-home').onclick = () => {
+            currentTab = 'home';
+            document.getElementById('tab-home').classList.add('active');
+            document.getElementById('tab-buy').classList.remove('active');
+            document.getElementById('nameInput').placeholder = 'Что есть дома...';
+            render();
+        };
+
+        function openSpaceModal() {
+            document.getElementById('spaceTitleInput').value = userProfile?.space_names?.[currentSpace] || '';
+            document.getElementById('spaceModal').classList.add('open');
+        }
+
+        document.getElementById('renameSpaceBtn').onclick = openSpaceModal;
+
+        document.getElementById('cancelSpaceBtn').onclick = () => {
+            document.getElementById('spaceModal').classList.remove('open');
+        };
+
+        document.getElementById('saveSpaceBtn').onclick = async () => {
+            const newTitle = document.getElementById('spaceTitleInput').value.trim();
+            if (!newTitle || !currentSpace) return;
+            document.getElementById('spaceModal').classList.remove('open');
+
+            const updatedNames = { ...(userProfile.space_names || {}), [currentSpace]: newTitle };
+            userProfile.space_names = updatedNames;
+            renderSpaces();
+
+            await updateDoc(doc(db, "users", userProfile.id), { space_names: updatedNames });
+        };
+
+        document.getElementById('addForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const nameInput = document.getElementById('nameInput');
+            const qtyInput = document.getElementById('qtyInput');
+            const name = nameInput.value.trim();
+            const quantity = qtyInput.value.trim();
+            if (!name || !currentSpace) return;
+
+            nameInput.value = '';
+            qtyInput.value = '';
+            if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+
+            await addDoc(collection(db, "items"), {
+                space_id: currentSpace,
+                name,
+                quantity,
+                status: currentTab,
+                added_by: userProfile.name,
+                created_at: serverTimestamp()
+            });
+        };
+
+        async function toggleStatus(id, newStatus) {
+            if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+            await updateDoc(doc(db, "items", id), { status: newStatus });
+        }
+
+        async function removeItem(id) {
+            if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
+            await deleteDoc(doc(db, "items", id));
+        }
+
+        function openEdit(item) {
+            document.getElementById('editId').value = item.id;
+            document.getElementById('editName').value = item.name;
+            document.getElementById('editQty').value = item.quantity || '';
+            document.getElementById('editModal').classList.add('open');
+        }
+
+        document.getElementById('cancelEditBtn').onclick = () => {
+            document.getElementById('editModal').classList.remove('open');
+        };
+
+        document.getElementById('saveEditBtn').onclick = async () => {
+            const id = document.getElementById('editId').value;
+            const name = document.getElementById('editName').value.trim();
+            const quantity = document.getElementById('editQty').value.trim();
+            if (!name) return;
+
+            document.getElementById('editModal').classList.remove('open');
+            await updateDoc(doc(db, "items", id), { name, quantity });
+        };
+
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+        }
+
+        start();
+    </script>
+</body>
+</html>
