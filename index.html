@@ -15,6 +15,7 @@
             --button-text: var(--tg-theme-button-text-color, #ffffff);
             --danger: #e53935;
             --success: #43a047;
+            --gold: #ffc107;
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -22,11 +23,35 @@
 
         .center-msg { text-align: center; margin-top: 60px; padding: 20px; color: var(--hint); line-height: 1.5; }
 
+        /* Всплывающее уведомление об ачивке */
+        .toast {
+            position: fixed; top: -100px; left: 12px; right: 12px;
+            background: linear-gradient(135deg, #2a3647, #1c2530);
+            border: 1px solid rgba(255, 193, 7, 0.5);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+            border-radius: 14px; padding: 12px 14px;
+            display: flex; align-items: center; gap: 12px;
+            z-index: 200; transition: top 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .toast.show { top: 12px; }
+        .toast-icon { font-size: 28px; }
+        .toast-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--gold); font-weight: 700; }
+        .toast-name { font-size: 15px; font-weight: 600; color: var(--text); margin-top: 2px; }
+
         /* Шапка с пространствами */
-        .header-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 10px; }
+        .header-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
         .space-switcher { display: flex; gap: 6px; overflow-x: auto; flex: 1; padding-bottom: 2px; }
         .space-pill { background: var(--secondary-bg); color: var(--hint); border: 1px solid rgba(255,255,255,0.08); padding: 7px 13px; border-radius: 20px; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: 0.2s; }
         .space-pill.active { background: rgba(46, 166, 255, 0.2); color: var(--button); border-color: var(--button); }
+
+        .ach-btn {
+            background: rgba(255, 193, 7, 0.14);
+            color: var(--gold);
+            border: 1px solid rgba(255, 193, 7, 0.35);
+            padding: 7px 11px; border-radius: 20px;
+            font-size: 13px; font-weight: 700;
+            cursor: pointer; white-space: nowrap;
+        }
 
         /* Панель действий пространства */
         .space-toolbar { display: flex; gap: 6px; margin-bottom: 12px; }
@@ -65,7 +90,7 @@
         /* Модалки */
         .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); align-items: center; justify-content: center; padding: 16px; z-index: 100; }
         .modal.open { display: flex; }
-        .modal-content { background: var(--secondary-bg); padding: 18px; border-radius: 14px; width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 12px; }
+        .modal-content { background: var(--secondary-bg); padding: 18px; border-radius: 14px; width: 100%; max-width: 390px; max-height: 85vh; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
         .modal-content h3 { font-size: 17px; }
         .modal-content p { font-size: 13px; color: var(--hint); line-height: 1.4; }
         .modal-content input { background: var(--bg); border: 1px solid rgba(255,255,255,0.1); color: var(--text); padding: 11px; border-radius: 9px; font-size: 15px; width: 100%; }
@@ -76,15 +101,49 @@
         .btn-save { background: var(--button); color: var(--button-text); }
         .btn-full { width: 100%; padding: 11px; border-radius: 9px; border: none; font-weight: 600; cursor: pointer; font-size: 14px; background: var(--button); color: var(--button-text); }
         .btn-full.secondary { background: rgba(255,255,255,0.08); color: var(--text); }
+
+        /* Карточки достижений */
+        .ach-card {
+            background: var(--bg);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 12px;
+            padding: 11px 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            opacity: 0.55;
+            transition: 0.2s;
+        }
+        .ach-card.unlocked {
+            opacity: 1;
+            border-color: rgba(255, 193, 7, 0.45);
+            background: linear-gradient(135deg, rgba(255, 193, 7, 0.08), var(--bg));
+        }
+        .ach-icon { font-size: 28px; width: 38px; text-align: center; flex-shrink: 0; }
+        .ach-body { flex: 1; }
+        .ach-title { font-size: 14px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+        .ach-desc { font-size: 12px; color: var(--hint); margin-top: 2px; }
+        .ach-bar { height: 5px; background: rgba(255,255,255,0.08); border-radius: 4px; margin-top: 7px; overflow: hidden; }
+        .ach-bar-fill { height: 100%; background: var(--button); border-radius: 4px; transition: width 0.3s; }
+        .ach-card.unlocked .ach-bar-fill { background: var(--gold); }
     </style>
 </head>
 <body>
+
+    <div id="achievementToast" class="toast">
+        <div class="toast-icon" id="toastIcon">🏆</div>
+        <div>
+            <div class="toast-title">Достижение открыто!</div>
+            <div class="toast-name" id="toastName"></div>
+        </div>
+    </div>
 
     <div id="loader" class="center-msg">Загрузка...</div>
 
     <div id="app" style="display: none;">
         <div class="header-bar">
             <div class="space-switcher" id="spaceSwitcher"></div>
+            <button class="ach-btn" id="achievementsBtn">🏆 <span id="achBadgeCount">0/7</span></button>
         </div>
 
         <div class="space-toolbar">
@@ -165,6 +224,17 @@
         </div>
     </div>
 
+    <!-- Модалка достижений -->
+    <div class="modal" id="achievementsModal">
+        <div class="modal-content">
+            <h3>🏆 Достижения (<span id="achModalCount">0/7</span>)</h3>
+            <div id="achievementsList" style="display: flex; flex-direction: column; gap: 8px;"></div>
+            <div class="modal-btns">
+                <button class="btn-cancel" id="closeAchBtn">Закрыть</button>
+            </div>
+        </div>
+    </div>
+
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
         import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -184,6 +254,17 @@
             appId: "1:592905342330:web:e84ff10b4264e5b7e7dac3"
         };
 
+        const ACHIEVEMENTS = [
+            { id: 'first_buy', icon: '🛒', title: 'Первый поход', desc: 'Купить первый продукт из списка', stat: 'bought', target: 1 },
+            { id: 'basket_25', icon: '🧺', title: 'Полная корзина', desc: 'Купить 25 продуктов', stat: 'bought', target: 25 },
+            { id: 'chef_100', icon: '👑', title: 'Шеф-закупщик', desc: 'Купить 100 продуктов', stat: 'bought', target: 100 },
+            { id: 'planner_10', icon: '📝', title: 'Планировщик', desc: 'Добавить 10 позиций в списки', stat: 'added', target: 10 },
+            { id: 'home_owner', icon: '🏡', title: 'Хозяин дома', desc: 'Дать своё название пространству', stat: 'named', target: 1 },
+            { id: 'team_player', icon: '🤝', title: 'Командный игрок', desc: 'Поделиться списком или войти по коду', stat: 'shared', target: 1 },
+            { id: 'full_fridge', icon: '🥦', title: 'Запас прочности', desc: 'Хранить в разделе «Дома» 15 продуктов', stat: 'home_peak', target: 15 },
+            { id: 'night_owl', icon: '🌙', title: 'Ночной дожор', desc: 'Добавить или купить продукт после 23:00', stat: 'night', target: 1 }
+        ];
+
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
         const db = getFirestore(app);
@@ -197,6 +278,8 @@
         let currentTab = 'buy';
         let items = [];
         let unsubscribeItems = null;
+        let toastQueue = [];
+        let isShowingToast = false;
 
         function generateSpaceCode() {
             const rand = Math.random().toString(36).substring(2, 8) + Math.random().toString(36).substring(2, 6);
@@ -205,6 +288,110 @@
 
         function getSpaceTitle(spaceId) {
             return userProfile?.space_names?.[spaceId] || `🏡 Мой список`;
+        }
+
+        function showToast(ach) {
+            toastQueue.push(ach);
+            if (!isShowingToast) processToastQueue();
+        }
+
+        function processToastQueue() {
+            if (toastQueue.length === 0) {
+                isShowingToast = false;
+                return;
+            }
+            isShowingToast = true;
+            const ach = toastQueue.shift();
+            const toast = document.getElementById('achievementToast');
+            document.getElementById('toastIcon').innerText = ach.icon;
+            document.getElementById('toastName').innerText = ach.title;
+
+            if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+            toast.classList.add('show');
+
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(processToastQueue, 400);
+            }, 2800);
+        }
+
+        function updateAchievementBadge() {
+            const unlockedCount = (userProfile?.unlocked_achievements || []).length;
+            const label = `${unlockedCount}/${ACHIEVEMENTS.length}`;
+            document.getElementById('achBadgeCount').innerText = label;
+            document.getElementById('achModalCount').innerText = label;
+        }
+
+        async function recordProgress(updates) {
+            if (!userProfile) return;
+            const stats = {
+                bought: 0,
+                added: 0,
+                named: 0,
+                shared: 0,
+                home_peak: 0,
+                night: 0,
+                ...(userProfile.stats || {})
+            };
+
+            for (const [key, delta] of Object.entries(updates)) {
+                if (key === 'home_peak') {
+                    stats.home_peak = Math.max(stats.home_peak || 0, delta);
+                } else {
+                    stats[key] = (stats[key] || 0) + delta;
+                }
+            }
+
+            const unlocked = new Set(userProfile.unlocked_achievements || []);
+            let newlyUnlocked = [];
+
+            for (const ach of ACHIEVEMENTS) {
+                if (!unlocked.has(ach.id) && (stats[ach.stat] || 0) >= ach.target) {
+                    unlocked.add(ach.id);
+                    newlyUnlocked.push(ach);
+                }
+            }
+
+            userProfile.stats = stats;
+            userProfile.unlocked_achievements = Array.from(unlocked);
+            updateAchievementBadge();
+
+            newlyUnlocked.forEach(showToast);
+
+            await updateDoc(doc(db, "users", userProfile.id), {
+                stats: userProfile.stats,
+                unlocked_achievements: userProfile.unlocked_achievements
+            });
+        }
+
+        function renderAchievementsModal() {
+            const list = document.getElementById('achievementsList');
+            list.innerHTML = '';
+            const stats = userProfile?.stats || {};
+            const unlocked = new Set(userProfile?.unlocked_achievements || []);
+
+            ACHIEVEMENTS.forEach(ach => {
+                const isDone = unlocked.has(ach.id);
+                const currentVal = Math.min(stats[ach.stat] || 0, ach.target);
+                const pct = Math.round((currentVal / ach.target) * 100);
+
+                const card = document.createElement('div');
+                card.className = `ach-card ${isDone ? 'unlocked' : ''}`;
+                card.innerHTML = `
+                    <div class="ach-icon">${ach.icon}</div>
+                    <div class="ach-body">
+                        <div class="ach-title">
+                            <span>${ach.title}</span>
+                            <span style="font-size: 12px; color: ${isDone ? 'var(--gold)' : 'var(--hint)'};">
+                                ${isDone ? '✓ Открыто' : `${currentVal}/${ach.target}`}
+                            </span>
+                        </div>
+                        <div class="ach-desc">${ach.desc}</div>
+                        <div class="ach-bar"><div class="ach-bar-fill" style="width: ${isDone ? 100 : pct}%"></div></div>
+                    </div>
+                `;
+                list.appendChild(card);
+            });
         }
 
         async function start() {
@@ -234,25 +421,44 @@
                         id: tgIdStr,
                         name: displayName,
                         spaces: [initialSpace],
-                        space_names: {}
+                        space_names: {},
+                        stats: { shared: isValidInvite ? 1 : 0 },
+                        unlocked_achievements: []
                     };
 
                     await setDoc(userRef, {
                         name: displayName,
                         spaces: [initialSpace],
-                        space_names: {}
+                        space_names: {},
+                        stats: userProfile.stats,
+                        unlocked_achievements: []
                     });
                 } else {
                     userProfile = {
                         id: tgIdStr,
                         space_names: {},
+                        stats: {},
+                        unlocked_achievements: [],
                         ...userSnap.data()
                     };
 
                     if (isValidInvite && !userProfile.spaces.includes(startParam)) {
                         userProfile.spaces.push(startParam);
                         await updateDoc(userRef, { spaces: arrayUnion(startParam) });
+                        await recordProgress({ shared: 1 });
                     }
+                }
+
+                // Синхронизируем старые данные (если пространство уже было переименовано или списков > 1)
+                const initialSync = {};
+                if (Object.keys(userProfile.space_names || {}).length > 0 && !(userProfile.stats?.named)) {
+                    initialSync.named = 1;
+                }
+                if ((userProfile.spaces?.length || 0) > 1 && !(userProfile.stats?.shared)) {
+                    initialSync.shared = 1;
+                }
+                if (Object.keys(initialSync).length > 0) {
+                    await recordProgress(initialSync);
                 }
 
                 const savedSpace = localStorage.getItem('selected_space');
@@ -265,6 +471,7 @@
                 document.getElementById('loader').style.display = 'none';
                 document.getElementById('app').style.display = 'block';
 
+                updateAchievementBadge();
                 renderSpaces();
                 subscribeToSpace(currentSpace);
 
@@ -302,6 +509,12 @@
             unsubscribeItems = onSnapshot(q, (snapshot) => {
                 items = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
                 items.sort((a, b) => (b.created_at?.seconds || 0) - (a.created_at?.seconds || 0));
+
+                const homeCount = items.filter(i => i.status === 'home').length;
+                if (homeCount > (userProfile?.stats?.home_peak || 0)) {
+                    recordProgress({ home_peak: homeCount });
+                }
+
                 render();
             });
         }
@@ -364,6 +577,16 @@
             });
         }
 
+        // Достижения модалка
+        document.getElementById('achievementsBtn').onclick = () => {
+            renderAchievementsModal();
+            document.getElementById('achievementsModal').classList.add('open');
+        };
+        document.getElementById('closeAchBtn').onclick = () => {
+            document.getElementById('achievementsModal').classList.remove('open');
+        };
+
+        // Приглашения
         document.getElementById('inviteBtn').onclick = () => {
             document.getElementById('inviteSpaceName').innerText = getSpaceTitle(currentSpace);
             document.getElementById('inviteCodeBox').innerText = currentSpace;
@@ -372,17 +595,20 @@
         document.getElementById('closeInviteBtn').onclick = () => {
             document.getElementById('inviteModal').classList.remove('open');
         };
-        document.getElementById('copyCodeBtn').onclick = () => {
+        document.getElementById('copyCodeBtn').onclick = async () => {
             navigator.clipboard?.writeText(currentSpace);
             const btn = document.getElementById('copyCodeBtn');
             btn.innerText = '✓ Код скопирован';
             setTimeout(() => btn.innerText = '📋 Скопировать код', 2000);
+            await recordProgress({ shared: 1 });
         };
-        document.getElementById('shareTgBtn').onclick = () => {
+        document.getElementById('shareTgBtn').onclick = async () => {
+            await recordProgress({ shared: 1 });
             const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(`https://t.me/${BOT_USERNAME}?startapp=${currentSpace}`)}&text=${encodeURIComponent('Присоединяйся к нашему списку покупок 🛒')}`;
             tg.openTelegramLink(shareUrl);
         };
 
+        // Управление списками
         document.getElementById('manageSpacesBtn').onclick = () => {
             document.getElementById('joinCodeInput').value = '';
             document.getElementById('manageModal').classList.add('open');
@@ -398,6 +624,7 @@
             if (!userProfile.spaces.includes(code)) {
                 userProfile.spaces.push(code);
                 await updateDoc(doc(db, "users", userProfile.id), { spaces: arrayUnion(code) });
+                await recordProgress({ shared: 1 });
             }
             currentSpace = code;
             localStorage.setItem('selected_space', code);
@@ -419,6 +646,7 @@
             openSpaceModal();
         };
 
+        // Вкладки
         document.getElementById('tab-buy').onclick = () => {
             currentTab = 'buy';
             document.getElementById('tab-buy').classList.add('active');
@@ -434,6 +662,7 @@
             render();
         };
 
+        // Переименование
         function openSpaceModal() {
             document.getElementById('spaceTitleInput').value = userProfile?.space_names?.[currentSpace] || '';
             document.getElementById('spaceModal').classList.add('open');
@@ -452,7 +681,14 @@
             renderSpaces();
 
             await updateDoc(doc(db, "users", userProfile.id), { space_names: updatedNames });
+            await recordProgress({ named: 1 });
         };
+
+        // Продукты
+        function isNightTime() {
+            const h = new Date().getHours();
+            return h >= 23 || h < 5;
+        }
 
         document.getElementById('addForm').onsubmit = async (e) => {
             e.preventDefault();
@@ -474,11 +710,21 @@
                 added_by: userProfile.name,
                 created_at: serverTimestamp()
             });
+
+            const prog = { added: 1 };
+            if (isNightTime()) prog.night = 1;
+            await recordProgress(prog);
         };
 
         async function toggleStatus(id, newStatus) {
             if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
             await updateDoc(doc(db, "items", id), { status: newStatus });
+
+            if (newStatus === 'home') {
+                const prog = { bought: 1 };
+                if (isNightTime()) prog.night = 1;
+                await recordProgress(prog);
+            }
         }
 
         async function removeItem(id) {
