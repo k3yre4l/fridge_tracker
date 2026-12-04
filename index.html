@@ -6,47 +6,100 @@
     <title>Продукты</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
+        /* Тема 1: Глубокий ночной (по умолчанию) */
         :root {
-            --bg: var(--tg-theme-bg-color, #18222d);
-            --secondary-bg: var(--tg-theme-secondary-bg-color, #212d3b);
-            --text: var(--tg-theme-text-color, #ffffff);
-            --hint: var(--tg-theme-hint-color, #8b9bb4);
-            --button: var(--tg-theme-button-color, #2ea6ff);
-            --button-text: var(--tg-theme-button-text-color, #ffffff);
-            --danger: #e53935;
-            --success: #43a047;
-            --gold: #ffc107;
-            --warn: #ff9800;
+            --bg: #0f172a;
+            --secondary-bg: #1e293b;
+            --text: #f1f5f9;
+            --hint: #94a3b8;
+            --button: #38bdf8;
+            --button-text: #0f172a;
+            --border: rgba(255, 255, 255, 0.08);
+            --input-bg: #0f172a;
+            --badge-bg: rgba(255, 255, 255, 0.1);
+            --danger: #f87171;
+            --success: #22c55e;
+            --gold: #fbbf24;
+            --warn: #fb923c;
         }
 
-        body.theme-gold {
-            --bg: #1a1712;
-            --secondary-bg: #262119;
-            --button: #ffb300;
-            --button-text: #1a1712;
-        }
-
-        body.theme-cyber {
-            --bg: #130f26;
-            --secondary-bg: #1e183b;
-            --button: #e040fb;
+        /* Тема 2: Светлый утренний */
+        body.theme-light {
+            --bg: #f1f5f9;
+            --secondary-bg: #ffffff;
+            --text: #0f172a;
+            --hint: #64748b;
+            --button: #0284c7;
             --button-text: #ffffff;
+            --border: rgba(15, 23, 42, 0.1);
+            --input-bg: #f8fafc;
+            --badge-bg: rgba(15, 23, 42, 0.07);
+            --danger: #dc2626;
+            --success: #16a34a;
+            --gold: #d97706;
+            --warn: #ea580c;
         }
 
+        /* Тема 3: Шалфей и мята */
         body.theme-mint {
-            --bg: #0f211e;
-            --secondary-bg: #17302c;
-            --button: #00bfa5;
-            --button-text: #0b1a17;
+            --bg: #111c1a;
+            --secondary-bg: #192926;
+            --text: #ecfdf5;
+            --hint: #86efac;
+            --button: #34d399;
+            --button-text: #06281e;
+            --border: rgba(52, 211, 153, 0.15);
+            --input-bg: #111c1a;
+            --badge-bg: rgba(52, 211, 153, 0.12);
         }
 
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        /* Тема 4: Тёплый латте */
+        body.theme-latte {
+            --bg: #1c1917;
+            --secondary-bg: #292524;
+            --text: #fafaf9;
+            --hint: #a8a29e;
+            --button: #fbbf24;
+            --button-text: #1c1917;
+            --border: rgba(251, 191, 36, 0.15);
+            --input-bg: #1c1917;
+            --badge-bg: rgba(255, 255, 255, 0.09);
+        }
+
+        /* Тема 5: Спокойный аметист */
+        body.theme-amethyst {
+            --bg: #161426;
+            --secondary-bg: #211e38;
+            --text: #f5f3ff;
+            --hint: #a5b4fc;
+            --button: #a78bfa;
+            --button-text: #161426;
+            --border: rgba(167, 139, 250, 0.16);
+            --input-bg: #161426;
+            --badge-bg: rgba(167, 139, 250, 0.12);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        button, input {
+            -webkit-appearance: none;
+            appearance: none;
+            color: var(--text);
+            font-family: inherit;
+        }
+
         body {
             background-color: var(--bg);
             color: var(--text);
             padding: 12px;
             padding-bottom: 90px;
-            transition: background-color 0.3s ease;
+            transition: background-color 0.25s ease, color 0.25s ease;
             overflow-x: hidden;
         }
 
@@ -55,9 +108,9 @@
         /* Тост уведомлений */
         .toast {
             position: fixed; top: -110px; left: 12px; right: 12px;
-            background: linear-gradient(135deg, #2a3647, #1c2530);
-            border: 1px solid rgba(255, 193, 7, 0.55);
-            box-shadow: 0 10px 28px rgba(0,0,0,0.5);
+            background: var(--secondary-bg);
+            border: 1px solid var(--gold);
+            box-shadow: 0 10px 28px rgba(0,0,0,0.4);
             border-radius: 14px; padding: 12px 14px;
             display: flex; align-items: center; gap: 12px;
             z-index: 300; transition: top 0.35s cubic-bezier(0.22, 1, 0.36, 1);
@@ -65,71 +118,87 @@
         .toast.show { top: 12px; }
         .toast-icon { font-size: 28px; }
         .toast-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--gold); font-weight: 700; }
-        .toast-name { font-size: 14px; font-weight: 600; color: #fff; margin-top: 2px; }
+        .toast-name { font-size: 14px; font-weight: 600; color: var(--text); margin-top: 2px; }
 
         /* Шапка с пространствами */
         .header-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 10px; }
         .space-switcher { display: flex; gap: 6px; overflow-x: auto; flex: 1; padding-bottom: 2px; }
         .space-pill {
             background: var(--secondary-bg); color: var(--hint);
-            border: 1px solid rgba(255,255,255,0.08);
+            border: 1px solid var(--border);
             padding: 7px 13px; border-radius: 20px;
             font-size: 14px; font-weight: 600; cursor: pointer;
             white-space: nowrap; transition: 0.2s; user-select: none;
         }
-        .space-pill.active { background: rgba(255,255,255,0.08); color: var(--button); border-color: var(--button); }
+        .space-pill.active {
+            background: var(--button);
+            color: var(--button-text);
+            border-color: var(--button);
+        }
 
         .icon-pill {
             background: var(--secondary-bg); color: var(--text);
-            border: 1px solid rgba(255,255,255,0.1);
+            border: 1px solid var(--border);
             padding: 7px 10px; border-radius: 20px;
             font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap;
         }
-        .ach-btn { background: rgba(255, 193, 7, 0.14); color: var(--gold); border-color: rgba(255, 193, 7, 0.35); }
+        .ach-btn { color: var(--gold); border-color: rgba(251, 191, 36, 0.4); }
 
         /* Панель действий пространства */
         .space-toolbar { display: flex; gap: 6px; margin-bottom: 12px; }
-        .tool-btn { flex: 1; background: var(--secondary-bg); color: var(--text); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 8px 10px; font-size: 13px; font-weight: 500; cursor: pointer; text-align: center; }
-        .tool-btn.primary { background: rgba(255,255,255,0.06); color: var(--button); border-color: var(--button); font-weight: 600; }
+        .tool-btn {
+            flex: 1; background: var(--secondary-bg); color: var(--text);
+            border: 1px solid var(--border); border-radius: 10px;
+            padding: 8px 10px; font-size: 13px; font-weight: 500; cursor: pointer; text-align: center;
+        }
+        .tool-btn.primary { border-color: var(--button); color: var(--button); font-weight: 600; }
 
         /* Вкладки Купить / Дома */
-        .tabs { display: flex; background: var(--secondary-bg); border-radius: 12px; padding: 4px; margin-bottom: 14px; }
+        .tabs { display: flex; background: var(--secondary-bg); border: 1px solid var(--border); border-radius: 12px; padding: 4px; margin-bottom: 14px; }
         .tab { flex: 1; text-align: center; padding: 10px; border-radius: 9px; font-weight: 600; font-size: 15px; cursor: pointer; transition: 0.2s; color: var(--hint); }
         .tab.active { background: var(--button); color: var(--button-text); }
 
         /* Форма добавления */
         .add-form { display: flex; gap: 8px; margin-bottom: 16px; }
-        .add-form input { background: var(--secondary-bg); border: 1px solid rgba(255,255,255,0.08); color: var(--text); padding: 12px; border-radius: 10px; font-size: 15px; outline: none; }
+        .add-form input {
+            background: var(--secondary-bg); border: 1px solid var(--border);
+            color: var(--text); -webkit-text-fill-color: var(--text);
+            padding: 12px; border-radius: 10px; font-size: 15px; outline: none;
+        }
+        .add-form input::placeholder { color: var(--hint); -webkit-text-fill-color: var(--hint); opacity: 1; }
         .add-form input#nameInput { flex: 2; }
         .add-form input#qtyInput { flex: 1; min-width: 75px; }
-        .add-form button { background: var(--button); color: var(--button-text); border: none; border-radius: 10px; padding: 0 16px; font-size: 20px; font-weight: bold; cursor: pointer; transition: transform 0.15s; }
-        .add-form button:active { transform: scale(0.94); }
+        .add-form button {
+            background: var(--button); color: var(--button-text); border: none;
+            border-radius: 10px; padding: 0 16px; font-size: 20px; font-weight: bold; cursor: pointer;
+        }
 
         /* Карточки товаров */
         .list { display: flex; flex-direction: column; gap: 8px; }
         .item {
             background: var(--secondary-bg); padding: 12px; border-radius: 12px;
             display: flex; align-items: center; justify-content: space-between; gap: 10px;
-            border-left: 3px solid transparent; transition: 0.2s;
+            border: 1px solid var(--border);
+            border-left: 4px solid transparent; transition: 0.2s;
         }
         .item.fresh-warn { border-left-color: var(--warn); }
         .item.fresh-danger { border-left-color: var(--danger); }
 
         .item-info { flex: 1; cursor: pointer; }
-        .item-name { font-size: 16px; font-weight: 500; }
+        .item-name { font-size: 16px; font-weight: 600; color: var(--text); }
         .item-meta { font-size: 12px; color: var(--hint); margin-top: 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-        .qty-badge { background: rgba(255,255,255,0.1); padding: 2px 7px; border-radius: 6px; color: var(--text); font-weight: 500; }
+        .qty-badge { background: var(--badge-bg); padding: 2px 7px; border-radius: 6px; color: var(--text); font-weight: 600; }
         .fresh-tag { font-size: 11px; padding: 2px 6px; border-radius: 5px; font-weight: 600; }
-        .fresh-tag.warn { background: rgba(255, 152, 0, 0.18); color: var(--warn); }
-        .fresh-tag.danger { background: rgba(229, 57, 53, 0.2); color: #ff6b6b; }
+        .fresh-tag.warn { background: rgba(251, 146, 60, 0.16); color: var(--warn); }
+        .fresh-tag.danger { background: rgba(248, 113, 113, 0.18); color: var(--danger); }
 
         /* Кнопки действий */
         .actions { display: flex; gap: 6px; }
-        .btn-icon { border: none; border-radius: 8px; padding: 8px 10px; font-size: 13px; font-weight: 600; cursor: pointer; color: #fff; }
-        .btn-move-home { background: var(--success); }
-        .btn-move-diet { background: #0288d1; }
+        .btn-icon { border: none; border-radius: 8px; padding: 8px 10px; font-size: 13px; font-weight: 600; cursor: pointer; }
+        .btn-move-home { background: var(--success); color: #ffffff; }
+        .btn-move-diet { background: #0284c7; color: #ffffff; }
         .btn-move-buy { background: var(--button); color: var(--button-text); }
-        .btn-del { background: rgba(229, 57, 53, 0.2); color: var(--danger); }
+        .btn-del { background: rgba(239, 68, 68, 0.15); color: var(--danger); }
 
         /* Пустой экран */
         .empty-state { text-align: center; color: var(--hint); margin-top: 36px; padding: 20px; font-size: 15px; line-height: 1.5; }
@@ -139,45 +208,54 @@
         /* Модалки */
         .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.68); align-items: center; justify-content: center; padding: 16px; z-index: 150; }
         .modal.open { display: flex; }
-        .modal-content { background: var(--secondary-bg); padding: 18px; border-radius: 14px; width: 100%; max-width: 390px; max-height: 85vh; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
-        .modal-content h3 { font-size: 17px; }
+        .modal-content {
+            background: var(--secondary-bg); color: var(--text); border: 1px solid var(--border);
+            padding: 18px; border-radius: 14px; width: 100%; max-width: 390px; max-height: 85vh;
+            overflow-y: auto; display: flex; flex-direction: column; gap: 12px;
+        }
+        .modal-content h3 { font-size: 17px; color: var(--text); }
         .modal-content p { font-size: 13px; color: var(--hint); line-height: 1.4; }
-        .modal-content input { background: var(--bg); border: 1px solid rgba(255,255,255,0.1); color: var(--text); padding: 11px; border-radius: 9px; font-size: 15px; width: 100%; }
-        .code-box { background: var(--bg); padding: 12px; border-radius: 9px; font-family: monospace; font-size: 16px; text-align: center; user-select: all; border: 1px dashed rgba(255,255,255,0.2); }
+        .modal-content input {
+            background: var(--input-bg); border: 1px solid var(--border);
+            color: var(--text); -webkit-text-fill-color: var(--text);
+            padding: 11px; border-radius: 9px; font-size: 15px; width: 100%;
+        }
+        .modal-content input::placeholder { color: var(--hint); -webkit-text-fill-color: var(--hint); opacity: 1; }
+        .code-box { background: var(--input-bg); color: var(--text); padding: 12px; border-radius: 9px; font-family: monospace; font-size: 16px; text-align: center; user-select: all; border: 1px dashed var(--border); }
         .modal-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
         .modal-btns button { padding: 10px 14px; border-radius: 9px; border: none; font-weight: 600; cursor: pointer; font-size: 14px; }
         .btn-cancel { background: transparent; color: var(--hint); }
         .btn-save { background: var(--button); color: var(--button-text); }
         .btn-full { width: 100%; padding: 11px; border-radius: 9px; border: none; font-weight: 600; cursor: pointer; font-size: 14px; background: var(--button); color: var(--button-text); }
-        .btn-full.secondary { background: rgba(255,255,255,0.08); color: var(--text); }
+        .btn-full.secondary { background: var(--badge-bg); color: var(--text); }
 
         /* Карточки достижений */
         .ach-card {
-            background: var(--bg);
-            border: 1px solid rgba(255,255,255,0.06);
+            background: var(--input-bg);
+            border: 1px solid var(--border);
             border-radius: 12px;
             padding: 11px 12px;
             display: flex;
             align-items: center;
             gap: 12px;
-            opacity: 0.55;
+            opacity: 0.65;
             transition: 0.2s;
         }
-        .ach-card.unlocked {
-            opacity: 1;
-            border-color: rgba(255, 193, 7, 0.45);
-            background: linear-gradient(135deg, rgba(255, 193, 7, 0.08), var(--bg));
-        }
+        .ach-card.unlocked { opacity: 1; border-color: var(--gold); }
         .ach-icon { font-size: 26px; width: 34px; text-align: center; flex-shrink: 0; }
         .ach-body { flex: 1; }
-        .ach-title { font-size: 14px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+        .ach-title { font-size: 14px; font-weight: 600; color: var(--text); display: flex; justify-content: space-between; align-items: center; }
         .ach-desc { font-size: 12px; color: var(--hint); margin-top: 2px; }
-        .ach-bar { height: 5px; background: rgba(255,255,255,0.08); border-radius: 4px; margin-top: 7px; overflow: hidden; }
+        .ach-bar { height: 5px; background: var(--badge-bg); border-radius: 4px; margin-top: 7px; overflow: hidden; }
         .ach-bar-fill { height: 100%; background: var(--button); border-radius: 4px; transition: width 0.3s; }
         .ach-card.unlocked .ach-bar-fill { background: var(--gold); }
 
         /* Темы */
-        .theme-option { background: var(--bg); border: 1px solid rgba(255,255,255,0.1); padding: 12px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-weight: 600; font-size: 14px; }
+        .theme-option {
+            background: var(--input-bg); border: 1px solid var(--border); color: var(--text);
+            padding: 12px; border-radius: 10px; display: flex; justify-content: space-between;
+            align-items: center; cursor: pointer; font-weight: 600; font-size: 14px;
+        }
         .theme-option.active { border-color: var(--button); color: var(--button); }
 
         /* Дождь из продуктов */
@@ -278,7 +356,7 @@
                 <input type="text" id="joinCodeInput" placeholder="Вставь код (напр. sp_a1b2c3)">
                 <button class="btn-save" id="joinSpaceBtn" style="white-space: nowrap;">Войти</button>
             </div>
-            <hr style="border: none; border-top: 1px solid rgba(255,255,255,0.08); margin: 4px 0;">
+            <hr style="border: none; border-top: 1px solid var(--border); margin: 4px 0;">
             <p>Или создай новый отдельный список (например, для дачи или родителей):</p>
             <button class="btn-full secondary" id="createNewSpaceBtn">+ Создать новый список</button>
             <div class="modal-btns">
@@ -302,10 +380,11 @@
     <div class="modal" id="themeModal">
         <div class="modal-content">
             <h3>🎨 Тема оформления</h3>
-            <div class="theme-option" data-theme=""><span>🌊 Классический Telegram</span><span></span></div>
-            <div class="theme-option" data-theme="theme-gold"><span>👑 Золотой премиум</span><span></span></div>
-            <div class="theme-option" data-theme="theme-cyber"><span>⚡ Неоновый киберпанк</span><span></span></div>
-            <div class="theme-option" data-theme="theme-mint"><span>🌿 Мятная свежесть</span><span></span></div>
+            <div class="theme-option" data-theme=""><span>🌌 Глубокий ночной (по умолчанию)</span><span></span></div>
+            <div class="theme-option" data-theme="theme-light"><span>☀️ Светлый утренний</span><span></span></div>
+            <div class="theme-option" data-theme="theme-mint"><span>🌿 Шалфей и мята</span><span></span></div>
+            <div class="theme-option" data-theme="theme-latte"><span>☕ Тёплый латте</span><span></span></div>
+            <div class="theme-option" data-theme="theme-amethyst"><span>🔮 Спокойный аметист</span><span></span></div>
             <div class="modal-btns">
                 <button class="btn-save" id="closeThemeBtn">Готово</button>
             </div>
