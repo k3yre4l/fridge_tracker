@@ -21,14 +21,16 @@
         body { background-color: var(--bg); color: var(--text); padding: 12px; padding-bottom: 80px; }
 
         .center-msg { text-align: center; margin-top: 60px; padding: 20px; color: var(--hint); line-height: 1.5; }
-        .id-box { background: var(--secondary-bg); color: var(--text); padding: 10px 16px; border-radius: 10px; font-family: monospace; font-size: 18px; display: inline-block; margin-top: 12px; user-select: all; }
+        .id-box { background: var(--secondary-bg); color: var(--text); padding: 10px 16px; border-radius: 10px; font-family: monospace; font-size: 16px; display: inline-block; margin-top: 12px; user-select: all; }
+        .refresh-btn { background: var(--button); color: var(--button-text); border: none; border-radius: 10px; padding: 10px 18px; font-size: 15px; font-weight: 600; margin-top: 16px; cursor: pointer; }
 
         /* Шапка с названием пространства и переключателем */
-        .header-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+        .header-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 12px; }
         .space-switcher { display: flex; gap: 8px; overflow-x: auto; flex: 1; padding-bottom: 2px; }
         .space-pill { background: var(--secondary-bg); color: var(--hint); border: 1px solid rgba(255,255,255,0.08); padding: 8px 14px; border-radius: 20px; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: 0.2s; }
         .space-pill.active { background: rgba(46, 166, 255, 0.2); color: var(--button); border-color: var(--button); }
-        .btn-rename-space { background: var(--secondary-bg); color: var(--hint); border: 1px solid rgba(255,255,255,0.08); border-radius: 20px; padding: 8px 12px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+        .btn-rename-space { background: var(--secondary-bg); color: var(--hint); border: 1px solid rgba(255,255,255,0.08); border-radius: 20px; padding: 8px 11px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+        .btn-admin { background: rgba(255, 193, 7, 0.15); color: #ffc107; border: 1px solid rgba(255, 193, 7, 0.4); border-radius: 20px; padding: 8px 11px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 
         /* Вкладки Купить / Дома */
         .tabs { display: flex; background: var(--secondary-bg); border-radius: 12px; padding: 4px; margin-bottom: 14px; }
@@ -60,15 +62,23 @@
         .empty { text-align: center; color: var(--hint); margin-top: 40px; font-size: 15px; }
 
         /* Модалки */
-        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); align-items: center; justify-content: center; padding: 16px; z-index: 100; }
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); align-items: center; justify-content: center; padding: 16px; z-index: 100; }
         .modal.open { display: flex; }
-        .modal-content { background: var(--secondary-bg); padding: 18px; border-radius: 14px; width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 12px; }
+        .modal-content { background: var(--secondary-bg); padding: 18px; border-radius: 14px; width: 100%; max-width: 380px; max-height: 85vh; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
         .modal-content h3 { font-size: 17px; }
-        .modal-content input { background: var(--bg); border: 1px solid rgba(255,255,255,0.1); color: var(--text); padding: 11px; border-radius: 9px; font-size: 15px; }
+        .modal-content input { background: var(--bg); border: 1px solid rgba(255,255,255,0.1); color: var(--text); padding: 11px; border-radius: 9px; font-size: 14px; width: 100%; }
         .modal-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
-        .modal-btns button { padding: 10px 16px; border-radius: 9px; border: none; font-weight: 600; cursor: pointer; }
+        .modal-btns button { padding: 10px 14px; border-radius: 9px; border: none; font-weight: 600; cursor: pointer; font-size: 14px; }
         .btn-cancel { background: transparent; color: var(--hint); }
         .btn-save { background: var(--button); color: var(--button-text); }
+
+        /* Карточка заявки */
+        .req-card { background: var(--bg); padding: 12px; border-radius: 10px; display: flex; flex-direction: column; gap: 8px; border: 1px solid rgba(255,255,255,0.06); }
+        .req-header { display: flex; justify-content: space-between; align-items: center; }
+        .req-name { font-weight: 600; font-size: 15px; }
+        .req-sub { font-size: 12px; color: var(--hint); }
+        .req-actions { display: flex; gap: 6px; }
+        .req-actions button { flex: 1; padding: 8px; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; }
     </style>
 </head>
 <body>
@@ -76,14 +86,17 @@
     <div id="loader" class="center-msg">Загрузка...</div>
 
     <div id="deniedScreen" class="center-msg" style="display: none;">
-        <h3>⛔ Доступ закрыт</h3>
-        <p style="margin-top: 8px;">Перешли этот ID администратору для подключения к списку:</p>
+        <h3>⏳ Заявка на доступ отправлена</h3>
+        <p style="margin-top: 8px;">Администратор скоро подтвердит ваш вход и выдаст пространство.</p>
         <div class="id-box" id="userTgId"></div>
+        <br>
+        <button class="refresh-btn" onclick="location.reload()">Проверить доступ</button>
     </div>
 
     <div id="app" style="display: none;">
         <div class="header-bar">
             <div class="space-switcher" id="spaceSwitcher"></div>
+            <button class="btn-admin" id="adminBtn" style="display: none;">👑 Заявки (<span id="reqCount">0</span>)</button>
             <button class="btn-rename-space" id="renameSpaceBtn" title="Переименовать для себя">✏️ Имя</button>
         </div>
 
@@ -127,6 +140,17 @@
         </div>
     </div>
 
+    <!-- Модалка заявок для админа -->
+    <div class="modal" id="adminModal">
+        <div class="modal-content">
+            <h3>Заявки на доступ</h3>
+            <div id="requestsList" style="display: flex; flex-direction: column; gap: 10px;"></div>
+            <div class="modal-btns">
+                <button class="btn-cancel" id="closeAdminBtn">Закрыть</button>
+            </div>
+        </div>
+    </div>
+
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
         import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -134,6 +158,8 @@
             getFirestore, doc, getDoc, setDoc, collection, query, where,
             onSnapshot, addDoc, updateDoc, deleteDoc, serverTimestamp
         } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        const ADMIN_TG_ID = "192109740";
 
         const firebaseConfig = {
             apiKey: "AIzaSyAcl_SbOufWZXHACmeYa_nZmLCjeLZo3RU",
@@ -156,6 +182,7 @@
         let currentSpace = '';
         let currentTab = 'buy';
         let items = [];
+        let pendingRequests = [];
         let unsubscribeItems = null;
 
         function getSpaceTitle(spaceId) {
@@ -172,21 +199,28 @@
             try {
                 const cred = await signInAnonymously(auth);
                 const tgIdStr = String(tgUser.id);
+
+                // Привязываем текущую сессию к TG ID
+                const sessionRef = doc(db, "sessions", cred.user.uid);
+                await setDoc(sessionRef, { tg_id: tgIdStr }, { merge: true });
+
                 const userRef = doc(db, "users", tgIdStr);
                 const userSnap = await getDoc(userRef);
 
+                // Если пользователя ещё нет в базе — автоматически отправляем заявку админу
                 if (!userSnap.exists() || !userSnap.data().spaces?.length) {
+                    const displayName = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ') || 'Пользователь';
+                    await setDoc(doc(db, "requests", tgIdStr), {
+                        tg_id: tgIdStr,
+                        name: displayName,
+                        username: tgUser.username || '',
+                        created_at: serverTimestamp()
+                    }, { merge: true });
+
                     document.getElementById('loader').style.display = 'none';
                     document.getElementById('deniedScreen').style.display = 'block';
-                    document.getElementById('userTgId').innerText = tgUser.id;
+                    document.getElementById('userTgId').innerText = `Ваш ID: ${tgIdStr}`;
                     return;
-                }
-
-                // Привязываем текущую сессию Firebase к Telegram ID пользователя для проверки прав в Rules
-                const sessionRef = doc(db, "sessions", cred.user.uid);
-                const sessionSnap = await getDoc(sessionRef);
-                if (!sessionSnap.exists()) {
-                    await setDoc(sessionRef, { tg_id: tgIdStr });
                 }
 
                 userProfile = {
@@ -201,6 +235,12 @@
                 document.getElementById('loader').style.display = 'none';
                 document.getElementById('app').style.display = 'block';
 
+                // Если зашёл админ — подключаем панель заявок
+                if (tgIdStr === ADMIN_TG_ID) {
+                    document.getElementById('adminBtn').style.display = 'inline-block';
+                    subscribeToRequests();
+                }
+
                 renderSpaces();
                 subscribeToSpace(currentSpace);
 
@@ -209,9 +249,70 @@
                 }
             } catch (err) {
                 console.error(err);
-                document.getElementById('loader').innerText = "Ошибка подключения к базе: " + err.message;
+                document.getElementById('loader').innerText = "Ошибка подключения: " + err.message;
             }
         }
+
+        function subscribeToRequests() {
+            onSnapshot(collection(db, "requests"), (snapshot) => {
+                pendingRequests = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                document.getElementById('reqCount').innerText = pendingRequests.length;
+                renderRequests();
+            });
+        }
+
+        function renderRequests() {
+            const container = document.getElementById('requestsList');
+            container.innerHTML = '';
+
+            if (pendingRequests.length === 0) {
+                container.innerHTML = '<div style="text-align:center; color:var(--hint); padding:16px;">Новых заявок нет</div>';
+                return;
+            }
+
+            pendingRequests.forEach(req => {
+                const card = document.createElement('div');
+                card.className = 'req-card';
+
+                const defaultSpace = `home_${req.tg_id.slice(-4)}`;
+                card.innerHTML = `
+                    <div class="req-header">
+                        <div>
+                            <div class="req-name">${escapeHtml(req.name)}</div>
+                            <div class="req-sub">${req.username ? '@' + escapeHtml(req.username) + ' • ' : ''}ID: ${escapeHtml(req.tg_id)}</div>
+                        </div>
+                        <button class="btn-icon btn-del" data-reject="${req.tg_id}">✕</button>
+                    </div>
+                    <input type="text" id="space-for-${req.tg_id}" value="${defaultSpace}" placeholder="Код пространства (напр. couple или ${defaultSpace})">
+                    <div class="req-actions">
+                        <button class="btn-move-home" style="color:#fff;" data-approve="${req.tg_id}">✓ Одобрить доступ</button>
+                    </div>
+                `;
+
+                card.querySelector(`[data-reject="${req.tg_id}"]`).onclick = async () => {
+                    await deleteDoc(doc(db, "requests", req.tg_id));
+                };
+
+                card.querySelector(`[data-approve="${req.tg_id}"]`).onclick = async () => {
+                    const spaceCode = document.getElementById(`space-for-${req.tg_id}`).value.trim() || defaultSpace;
+                    await setDoc(doc(db, "users", req.tg_id), {
+                        name: req.name,
+                        spaces: [spaceCode]
+                    });
+                    await deleteDoc(doc(db, "requests", req.tg_id));
+                    if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+                };
+
+                container.appendChild(card);
+            });
+        }
+
+        document.getElementById('adminBtn').onclick = () => {
+            document.getElementById('adminModal').classList.add('open');
+        };
+        document.getElementById('closeAdminBtn').onclick = () => {
+            document.getElementById('adminModal').classList.remove('open');
+        };
 
         function renderSpaces() {
             const container = document.getElementById('spaceSwitcher');
@@ -322,7 +423,6 @@
         }
 
         document.getElementById('renameSpaceBtn').onclick = openSpaceModal;
-
         document.getElementById('cancelSpaceBtn').onclick = () => {
             document.getElementById('spaceModal').classList.remove('open');
         };
