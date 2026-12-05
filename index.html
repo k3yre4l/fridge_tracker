@@ -145,13 +145,14 @@
         .ach-btn { color: var(--gold); border-color: rgba(251, 191, 36, 0.4); }
 
         /* Панель действий пространства */
-        .space-toolbar { display: flex; gap: 6px; margin-bottom: 12px; }
+        .space-toolbar { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
         .tool-btn {
-            flex: 1; background: var(--secondary-bg); color: var(--text);
+            flex: 1; min-width: 78px; background: var(--secondary-bg); color: var(--text);
             border: 1px solid var(--border); border-radius: 10px;
-            padding: 8px 10px; font-size: 13px; font-weight: 500; cursor: pointer; text-align: center;
+            padding: 8px 8px; font-size: 12px; font-weight: 600; cursor: pointer; text-align: center;
+            white-space: nowrap;
         }
-        .tool-btn.primary { border-color: var(--button); color: var(--button); font-weight: 600; }
+        .tool-btn.primary { border-color: var(--button); color: var(--button); }
 
         /* Вкладки Купить / Дома */
         .tabs { display: flex; background: var(--secondary-bg); border: 1px solid var(--border); border-radius: 12px; padding: 4px; margin-bottom: 14px; }
@@ -228,6 +229,33 @@
         .btn-save { background: var(--button); color: var(--button-text); }
         .btn-full { width: 100%; padding: 11px; border-radius: 9px; border: none; font-weight: 600; cursor: pointer; font-size: 14px; background: var(--button); color: var(--button-text); }
         .btn-full.secondary { background: var(--badge-bg); color: var(--text); }
+        .btn-full.danger { background: rgba(239, 68, 68, 0.16); color: var(--danger); }
+
+        /* Карточки участников */
+        .member-row {
+            background: var(--input-bg);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .member-name { font-size: 14px; font-weight: 600; color: var(--text); }
+        .member-role { font-size: 11px; color: var(--hint); margin-top: 2px; }
+        .member-role.owner { color: var(--gold); font-weight: 600; }
+        .btn-kick {
+            background: rgba(239, 68, 68, 0.16);
+            color: var(--danger);
+            border: none;
+            border-radius: 8px;
+            padding: 7px 10px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+        }
 
         /* Карточки достижений */
         .ach-card {
@@ -289,6 +317,7 @@
 
         <div class="space-toolbar">
             <button class="tool-btn primary" id="inviteBtn">🔗 Пригласить</button>
+            <button class="tool-btn" id="membersBtn">👥 Участники</button>
             <button class="tool-btn" id="renameSpaceBtn">✏️ Название</button>
             <button class="tool-btn" id="manageSpacesBtn">➕ Списки</button>
         </div>
@@ -324,11 +353,25 @@
     <!-- Модалка переименования пространства -->
     <div class="modal" id="spaceModal">
         <div class="modal-content">
-            <h3>Как назвать этот список для вас?</h3>
+            <h3>Общее название холодильника</h3>
+            <p>Это название увидят все участники данного списка:</p>
             <input type="text" id="spaceTitleInput" placeholder="Например: Наш дом">
             <div class="modal-btns">
                 <button class="btn-cancel" id="cancelSpaceBtn">Отмена</button>
                 <button class="btn-save" id="saveSpaceBtn">Сохранить</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модалка управления участниками -->
+    <div class="modal" id="membersModal">
+        <div class="modal-content">
+            <h3>👥 Участники «<span id="membersSpaceName"></span>»</h3>
+            <p id="membersRoleHint"></p>
+            <div id="membersList" style="display: flex; flex-direction: column; gap: 8px;"></div>
+            <button class="btn-full danger" id="leaveSpaceBtn" style="display: none; margin-top: 4px;">🚪 Покинуть этот список</button>
+            <div class="modal-btns">
+                <button class="btn-cancel" id="closeMembersBtn">Закрыть</button>
             </div>
         </div>
     </div>
@@ -396,7 +439,7 @@
         import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
         import {
             getFirestore, doc, getDoc, getDocs, setDoc, collection, query, where,
-            onSnapshot, addDoc, updateDoc, deleteDoc, serverTimestamp, arrayUnion
+            onSnapshot, addDoc, updateDoc, deleteDoc, serverTimestamp, arrayUnion, arrayRemove
         } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
         const BOT_USERNAME = "fridgefoodtracker_app_bot";
@@ -448,6 +491,9 @@
         tg.ready();
 
         let userProfile = null;
+        let spacesMeta = {}; // { [spaceId]: { title, owner_id, banned_users } }
+        let spaceListeners = {};
+        let unsubscribeProfile = null;
         let currentSpace = '';
         let currentTab = 'buy';
         let items = [];
@@ -463,7 +509,100 @@
         }
 
         function getSpaceTitle(spaceId) {
-            return userProfile?.space_names?.[spaceId] || `🏡 Мой список`;
+            return spacesMeta[spaceId]?.title || userProfile?.space_names?.[spaceId] || `🏡 Мой список`;
+        }
+
+        function isCurrentSpaceOwner() {
+            const meta = spacesMeta[currentSpace];
+            if (!meta) return true;
+            return meta.owner_id === userProfile?.id;
+        }
+
+        function updateToolbarPermissions() {
+            const renameBtn = document.getElementById('renameSpaceBtn');
+            renameBtn.style.display = isCurrentSpaceOwner() ? '' : 'none';
+        }
+
+        // Синхронизация метаданных (общее название, владелец, бан-лист) для всех пространств пользователя
+        function syncSpacesMetadata(spaceIds) {
+            const activeSet = new Set(spaceIds);
+
+            for (const id of Object.keys(spaceListeners)) {
+                if (!activeSet.has(id)) {
+                    spaceListeners[id]();
+                    delete spaceListeners[id];
+                    delete spacesMeta[id];
+                }
+            }
+
+            spaceIds.forEach((spaceId) => {
+                if (spaceListeners[spaceId]) return;
+                const spaceRef = doc(db, "spaces", spaceId);
+
+                spaceListeners[spaceId] = onSnapshot(spaceRef, async (snap) => {
+                    if (snap.exists()) {
+                        const data = snap.data();
+                        spacesMeta[spaceId] = data;
+
+                        // Если текущего пользователя удалил владелец — автоматически убираем список
+                        if (Array.isArray(data.banned_users) && data.banned_users.includes(userProfile.id)) {
+                            await removeSpaceFromSelf(spaceId, true);
+                            return;
+                        }
+
+                        // Миграция старого локального названия в общее, если в документе spaces его ещё нет
+                        if (!data.title && data.owner_id === userProfile.id && userProfile.space_names?.[spaceId]) {
+                            await updateDoc(spaceRef, { title: userProfile.space_names[spaceId] });
+                        }
+                    } else {
+                        // Создаём общий документ для существующего пространства при первом входе
+                        const legacyTitle = userProfile.space_names?.[spaceId] || '';
+                        const initialData = {
+                            title: legacyTitle,
+                            owner_id: userProfile.id,
+                            banned_users: [],
+                            created_at: serverTimestamp()
+                        };
+                        spacesMeta[spaceId] = initialData;
+                        await setDoc(spaceRef, initialData, { merge: true });
+                    }
+
+                    renderSpaces();
+                    updateToolbarPermissions();
+                });
+            });
+        }
+
+        async function removeSpaceFromSelf(spaceId, wasKicked = false) {
+            if (!userProfile) return;
+            userProfile.spaces = userProfile.spaces.filter(id => id !== spaceId);
+
+            if (userProfile.spaces.length === 0) {
+                const freshCode = generateSpaceCode();
+                userProfile.spaces = [freshCode];
+                await setDoc(doc(db, "spaces", freshCode), {
+                    title: '',
+                    owner_id: userProfile.id,
+                    banned_users: [],
+                    created_at: serverTimestamp()
+                });
+                await updateDoc(doc(db, "users", userProfile.id), { spaces: [freshCode] });
+            } else {
+                await updateDoc(doc(db, "users", userProfile.id), { spaces: arrayRemove(spaceId) });
+            }
+
+            if (wasKicked) {
+                showToast('🚫', 'Доступ закрыт', 'Владелец удалил вас из списка');
+            }
+
+            if (currentSpace === spaceId) {
+                currentSpace = userProfile.spaces[0];
+                localStorage.setItem('selected_space', currentSpace);
+                subscribeToSpace(currentSpace);
+            }
+            syncSpacesMetadata(userProfile.spaces);
+            renderSpaces();
+            updateToolbarPermissions();
         }
 
         function getAutoEmoji(name) {
@@ -601,6 +740,15 @@
             });
         }
 
+        async function canJoinSpace(spaceId, userId) {
+            const spaceSnap = await getDoc(doc(db, "spaces", spaceId));
+            if (spaceSnap.exists()) {
+                const banned = spaceSnap.data().banned_users || [];
+                if (banned.includes(userId)) return false;
+            }
+            return true;
+        }
+
         async function start() {
             const tgUser = tg.initDataUnsafe?.user;
             if (!tgUser || !tgUser.id) {
@@ -618,18 +766,32 @@
                 const userSnap = await getDoc(userRef);
 
                 const startParam = tg.initDataUnsafe?.start_param?.trim();
-                const isValidInvite = startParam && /^[a-zA-Z0-9_-]{3,40}$/.test(startParam);
+                const isValidFormat = startParam && /^[a-zA-Z0-9_-]{3,40}$/.test(startParam);
+                const isAllowedInvite = isValidFormat && await canJoinSpace(startParam, tgIdStr);
+
+                if (isValidFormat && !isAllowedInvite) {
+                    showToast('🚫', 'Доступ ограничен', 'Вы были удалены из этого списка');
+                }
 
                 if (!userSnap.exists() || !userSnap.data().spaces?.length) {
                     const displayName = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ') || 'Пользователь';
-                    const initialSpace = isValidInvite ? startParam : generateSpaceCode();
+                    const initialSpace = isAllowedInvite ? startParam : generateSpaceCode();
+
+                    if (!isAllowedInvite) {
+                        await setDoc(doc(db, "spaces", initialSpace), {
+                            title: '',
+                            owner_id: tgIdStr,
+                            banned_users: [],
+                            created_at: serverTimestamp()
+                        });
+                    }
 
                     userProfile = {
                         id: tgIdStr,
                         name: displayName,
                         spaces: [initialSpace],
                         space_names: {},
-                        stats: { shared: isValidInvite ? 1 : 0 },
+                        stats: { shared: isAllowedInvite ? 1 : 0 },
                         unlocked_achievements: [],
                         theme: ''
                     };
@@ -652,12 +814,29 @@
                         ...userSnap.data()
                     };
 
-                    if (isValidInvite && !userProfile.spaces.includes(startParam)) {
+                    if (isAllowedInvite && !userProfile.spaces.includes(startParam)) {
                         userProfile.spaces.push(startParam);
                         await updateDoc(userRef, { spaces: arrayUnion(startParam) });
                         await recordProgress({ shared: 1 });
                     }
                 }
+
+                // Слушаем изменения своего профиля в реальном времени (на случай удаления из чужого списка)
+                unsubscribeProfile = onSnapshot(userRef, (snap) => {
+                    if (!snap.exists()) return;
+                    const newSpaces = snap.data().spaces || [];
+                    if (JSON.stringify(newSpaces) !== JSON.stringify(userProfile.spaces)) {
+                        userProfile.spaces = newSpaces.length ? newSpaces : userProfile.spaces;
+                        if (!userProfile.spaces.includes(currentSpace)) {
+                            currentSpace = userProfile.spaces[0];
+                            localStorage.setItem('selected_space', currentSpace);
+                            subscribeToSpace(currentSpace);
+                        }
+                        syncSpacesMetadata(userProfile.spaces);
+                        renderSpaces();
+                        updateToolbarPermissions();
+                    }
+                });
 
                 const initialSync = {};
                 if (Object.keys(userProfile.space_names || {}).length > 0 && !(userProfile.stats?.named)) {
@@ -671,7 +850,7 @@
                 }
 
                 const savedSpace = localStorage.getItem('selected_space');
-                currentSpace = isValidInvite
+                currentSpace = isAllowedInvite
                     ? startParam
                     : (userProfile.spaces.includes(savedSpace) ? savedSpace : userProfile.spaces[0]);
 
@@ -682,10 +861,15 @@
                 document.getElementById('app').style.display = 'block';
 
                 updateAchievementBadge();
+                syncSpacesMetadata(userProfile.spaces);
                 renderSpaces();
                 subscribeToSpace(currentSpace);
 
-                if (!userProfile.space_names?.[currentSpace]) {
+                const curSpaceDoc = await getDoc(doc(db, "spaces", currentSpace));
+                const existingTitle = curSpaceDoc.exists() ? curSpaceDoc.data().title : userProfile.space_names?.[currentSpace];
+                const ownerId = curSpaceDoc.exists() ? curSpaceDoc.data().owner_id : tgIdStr;
+
+                if (!existingTitle && ownerId === tgIdStr) {
                     openSpaceModal();
                 }
             } catch (err) {
@@ -700,7 +884,8 @@
             userProfile.spaces.forEach((spaceId, idx) => {
                 const pill = document.createElement('div');
                 pill.className = `space-pill ${spaceId === currentSpace ? 'active' : ''}`;
-                pill.innerText = userProfile.space_names?.[spaceId] || `🏡 Список #${idx + 1}`;
+                const title = spacesMeta[spaceId]?.title || userProfile.space_names?.[spaceId] || `🏡 Список #${idx + 1}`;
+                pill.innerText = title;
                 pill.onclick = () => {
                     if (currentSpace === spaceId) {
                         tapCount++;
@@ -718,6 +903,7 @@
                     localStorage.setItem('selected_space', spaceId);
                     if (tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
                     renderSpaces();
+                    updateToolbarPermissions();
                     subscribeToSpace(spaceId);
                 };
                 container.appendChild(pill);
@@ -822,6 +1008,101 @@
             });
         }
 
+        // Управление участниками
+        async function openMembersModal() {
+            document.getElementById('membersSpaceName').innerText = getSpaceTitle(currentSpace);
+            const listEl = document.getElementById('membersList');
+            const roleHint = document.getElementById('membersRoleHint');
+            const leaveBtn = document.getElementById('leaveSpaceBtn');
+
+            listEl.innerHTML = '<p style="text-align:center;">Загрузка участников...</p>';
+            document.getElementById('membersModal').classList.add('open');
+
+            const isOwner = isCurrentSpaceOwner();
+            const ownerId = spacesMeta[currentSpace]?.owner_id || userProfile.id;
+
+            roleHint.innerText = isOwner
+                ? 'Вы владелец этого хранилища. Вы можете удалять лишних участников.'
+                : 'Вы участник этого хранилища.';
+
+            leaveBtn.style.display = isOwner ? 'none' : 'block';
+
+            try {
+                const q = query(collection(db, "users"), where("spaces", "array-contains", currentSpace));
+                const snap = await getDocs(q);
+
+                listEl.innerHTML = '';
+                const members = [];
+                snap.forEach(d => members.push({ id: d.id, ...d.data() }));
+
+                // Сортируем: владелец первый
+                members.sort((a, b) => (a.id === ownerId ? -1 : b.id === ownerId ? 1 : 0));
+
+                members.forEach(member => {
+                    const row = document.createElement('div');
+                    row.className = 'member-row';
+
+                    const isMemberOwner = member.id === ownerId;
+                    const isSelf = member.id === userProfile.id;
+
+                    const info = document.createElement('div');
+                    info.innerHTML = `
+                        <div class="member-name">${escapeHtml(member.name || 'Пользователь')} ${isSelf ? '(Вы)' : ''}</div>
+                        <div class="member-role ${isMemberOwner ? 'owner' : ''}">
+                            ${isMemberOwner ? '👑 Владелец' : 'Участник'}
+                        </div>
+                    `;
+                    row.appendChild(info);
+
+                    if (isOwner && !isSelf) {
+                        const kickBtn = document.createElement('button');
+                        kickBtn.className = 'btn-kick';
+                        kickBtn.innerText = 'Удалить';
+                        kickBtn.onclick = async () => {
+                            kickBtn.disabled = true;
+                            kickBtn.innerText = '...';
+                            await kickMember(member.id, member.name);
+                            openMembersModal();
+                        };
+                        row.appendChild(kickBtn);
+                    }
+
+                    listEl.appendChild(row);
+                });
+            } catch (err) {
+                console.error(err);
+                listEl.innerHTML = '<p style="color: var(--danger);">Не удалось загрузить участников.</p>';
+            }
+        }
+
+        async function kickMember(targetId, targetName) {
+            if (!isCurrentSpaceOwner()) return;
+            try {
+                // Добавляем в бан-лист пространства (чтобы не мог войти снова по старой ссылке)
+                await updateDoc(doc(db, "spaces", currentSpace), {
+                    banned_users: arrayUnion(targetId)
+                });
+                // Удаляем код пространства из профиля пользователя
+                await updateDoc(doc(db, "users", targetId), {
+                    spaces: arrayRemove(currentSpace)
+                });
+                showToast('👋', 'Участник удалён', `${targetName || 'Пользователь'} больше не видит этот список`);
+            } catch (err) {
+                console.error("Ошибка при удалении участника:", err);
+                showToast('⚠️', 'Ошибка', 'Проверьте правила Firestore Rules');
+            }
+        }
+
+        document.getElementById('membersBtn').onclick = openMembersModal;
+        document.getElementById('closeMembersBtn').onclick = () => {
+            document.getElementById('membersModal').classList.remove('open');
+        };
+        document.getElementById('leaveSpaceBtn').onclick = async () => {
+            document.getElementById('membersModal').classList.remove('open');
+            await removeSpaceFromSelf(currentSpace, false);
+            showToast('🚪', 'Вы вышли', 'Список удалён из вашего профиля');
+        };
+
         // Темы
         document.getElementById('themeBtn').onclick = () => {
             document.getElementById('themeModal').classList.add('open');
@@ -883,6 +1164,12 @@
             const code = document.getElementById('joinCodeInput').value.trim();
             if (!code || !/^[a-zA-Z0-9_-]{3,40}$/.test(code)) return;
 
+            const allowed = await canJoinSpace(code, userProfile.id);
+            if (!allowed) {
+                showToast('🚫', 'Доступ запрещён', 'Владелец удалил вас из этого хранилища');
+                return;
+            }
+
             document.getElementById('manageModal').classList.remove('open');
             if (!userProfile.spaces.includes(code)) {
                 userProfile.spaces.push(code);
@@ -891,20 +1178,32 @@
             }
             currentSpace = code;
             localStorage.setItem('selected_space', code);
+            syncSpacesMetadata(userProfile.spaces);
             renderSpaces();
+            updateToolbarPermissions();
             subscribeToSpace(code);
-            if (!userProfile.space_names?.[code]) openSpaceModal();
         };
         document.getElementById('createNewSpaceBtn').onclick = async () => {
             const newCode = generateSpaceCode();
             document.getElementById('manageModal').classList.remove('open');
+
+            const newMeta = {
+                title: '',
+                owner_id: userProfile.id,
+                banned_users: [],
+                created_at: serverTimestamp()
+            };
+            spacesMeta[newCode] = newMeta;
+            await setDoc(doc(db, "spaces", newCode), newMeta);
 
             userProfile.spaces.push(newCode);
             await updateDoc(doc(db, "users", userProfile.id), { spaces: arrayUnion(newCode) });
 
             currentSpace = newCode;
             localStorage.setItem('selected_space', newCode);
+            syncSpacesMetadata(userProfile.spaces);
             renderSpaces();
+            updateToolbarPermissions();
             subscribeToSpace(newCode);
             openSpaceModal();
         };
@@ -925,9 +1224,10 @@
             render();
         };
 
-        // Переименование
+        // Переименование (синхронизируется для всех участников)
         function openSpaceModal() {
-            document.getElementById('spaceTitleInput').value = userProfile?.space_names?.[currentSpace] || '';
+            if (!isCurrentSpaceOwner()) return;
+            document.getElementById('spaceTitleInput').value = spacesMeta[currentSpace]?.title || userProfile?.space_names?.[currentSpace] || '';
             document.getElementById('spaceModal').classList.add('open');
         }
         document.getElementById('renameSpaceBtn').onclick = openSpaceModal;
@@ -936,14 +1236,17 @@
         };
         document.getElementById('saveSpaceBtn').onclick = async () => {
             const newTitle = document.getElementById('spaceTitleInput').value.trim();
-            if (!newTitle || !currentSpace) return;
+            if (!newTitle || !currentSpace || !isCurrentSpaceOwner()) return;
             document.getElementById('spaceModal').classList.remove('open');
 
-            const updatedNames = { ...(userProfile.space_names || {}), [currentSpace]: newTitle };
-            userProfile.space_names = updatedNames;
+            spacesMeta[currentSpace] = { ...(spacesMeta[currentSpace] || { owner_id: userProfile.id }), title: newTitle };
             renderSpaces();
 
-            await updateDoc(doc(db, "users", userProfile.id), { space_names: updatedNames });
+            await setDoc(doc(db, "spaces", currentSpace), {
+                title: newTitle,
+                owner_id: userProfile.id
+            }, { merge: true });
+
             await recordProgress({ named: 1 });
         };
 
@@ -1004,19 +1307,16 @@
 
             const lowerName = name.toLowerCase();
 
-            // Пасхалка: Газява -> Не забудь кирики + дождь из чипсов
             if (currentTab === 'buy' && lowerName.includes('газява')) {
                 spawnEmojiRain(['🍟']);
                 showToast('🍟', 'Напоминание', 'Не забудь кирики');
             }
 
-            // Пасхалка: Хрумки / Кирики -> Не забудь газяву + дождь из газировки
             if (currentTab === 'buy' && (lowerName.includes('хрумки') || lowerName.includes('кирики'))) {
                 spawnEmojiRain(['🥤']);
                 showToast('🥤', 'Напоминание', 'Не забудь газяву');
             }
 
-            // Пасхалка: Джекпот 777
             if (quantity === '777' || quantity === '100500') {
                 const btn = document.getElementById('submitBtn');
                 btn.innerText = '🎰';
@@ -1038,12 +1338,10 @@
                 updated_at: serverTimestamp()
             });
 
-            // Пуш остальным участникам этого хранилища при добавлении в список покупок
             if (currentTab === 'buy') {
                 notifySpaceMembers(name, quantity, 'added');
             }
 
-            // Пасхалка: Пятничный набор
             const allNames = [...items.map(i => i.name.toLowerCase()), lowerName].join(' ');
             if (allNames.includes('чипс') && (allNames.includes('кол') || allNames.includes('пив'))) {
                 spawnEmojiRain(['🍟', '🥤', '🍻']);
@@ -1062,7 +1360,6 @@
                 updated_at: serverTimestamp()
             });
 
-            // Пуш остальным участникам этого хранилища, когда продукт закончился и вернулся в покупки
             if (newStatus === 'buy') {
                 notifySpaceMembers(item.name, item.quantity, 'finished');
             }
