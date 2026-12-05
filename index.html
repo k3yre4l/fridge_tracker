@@ -144,13 +144,14 @@
         }
         .ach-btn { color: var(--gold); border-color: rgba(251, 191, 36, 0.4); }
 
-        /* Панель действий пространства */
-        .space-toolbar { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+        /* Панель действий пространства (в одну линию) */
+        .space-toolbar { display: flex; gap: 5px; margin-bottom: 12px; }
         .tool-btn {
-            flex: 1; min-width: 78px; background: var(--secondary-bg); color: var(--text);
+            flex: 1; min-width: 0; background: var(--secondary-bg); color: var(--text);
             border: 1px solid var(--border); border-radius: 10px;
-            padding: 8px 8px; font-size: 12px; font-weight: 600; cursor: pointer; text-align: center;
-            white-space: nowrap;
+            padding: 8px 4px; font-size: clamp(10.5px, 2.9vw, 12px); font-weight: 600;
+            cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 3px;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
         .tool-btn.primary { border-color: var(--button); color: var(--button); }
 
@@ -988,7 +989,6 @@
             document.getElementById('count-buy').innerText = buyItems.length;
             document.getElementById('count-home').innerText = homeItems.length;
 
-            // Показываем кнопку рецептов только во вкладке "Дома" и когда есть хотя бы 1 продукт
             const chefBar = document.getElementById('chefBar');
             chefBar.style.display = (currentTab === 'home' && homeItems.length > 0) ? 'block' : 'none';
 
