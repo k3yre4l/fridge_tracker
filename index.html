@@ -175,7 +175,7 @@
             border-radius: 10px; padding: 0 16px; font-size: 20px; font-weight: bold; cursor: pointer;
         }
 
-        /* Кнопка генерации рецептов */
+        /* Кнопки AI-помощника */
         .chef-bar { margin-bottom: 14px; display: none; }
         .chef-btn {
             width: 100%;
@@ -191,6 +191,10 @@
             align-items: center;
             justify-content: center;
             gap: 8px;
+        }
+        .chef-btn.ideas {
+            background: linear-gradient(135deg, rgba(251, 191, 36, 0.14), rgba(56, 189, 248, 0.16));
+            border-color: rgba(251, 191, 36, 0.55);
         }
 
         /* Карточки товаров */
@@ -235,12 +239,12 @@
         }
         .modal-content h3 { font-size: 17px; color: var(--text); }
         .modal-content p { font-size: 13px; color: var(--hint); line-height: 1.4; }
-        .modal-content input {
+        .modal-content input[type="text"] {
             background: var(--input-bg); border: 1px solid var(--border);
             color: var(--text); -webkit-text-fill-color: var(--text);
             padding: 11px; border-radius: 9px; font-size: 15px; width: 100%;
         }
-        .modal-content input::placeholder { color: var(--hint); -webkit-text-fill-color: var(--hint); opacity: 1; }
+        .modal-content input[type="text"]::placeholder { color: var(--hint); -webkit-text-fill-color: var(--hint); opacity: 1; }
         .code-box { background: var(--input-bg); color: var(--text); padding: 12px; border-radius: 9px; font-family: monospace; font-size: 16px; text-align: center; user-select: all; border: 1px dashed var(--border); }
         .modal-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
         .modal-btns button { padding: 10px 14px; border-radius: 9px; border: none; font-weight: 600; cursor: pointer; font-size: 14px; }
@@ -251,7 +255,33 @@
         .btn-full.secondary { background: var(--badge-bg); color: var(--text); }
         .btn-full.danger { background: rgba(239, 68, 68, 0.16); color: var(--danger); }
 
-        /* Карточки рецептов */
+        /* Переключатель режима идей (Быстро / Чуть дольше) */
+        .mode-switch {
+            display: flex;
+            background: var(--input-bg);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 3px;
+            gap: 4px;
+        }
+        .mode-btn {
+            flex: 1;
+            padding: 8px 6px;
+            border-radius: 8px;
+            border: none;
+            background: transparent;
+            color: var(--hint);
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .mode-btn.active {
+            background: var(--button);
+            color: var(--button-text);
+        }
+
+        /* Карточки рецептов и идей */
         .recipe-card {
             background: var(--input-bg);
             border: 1px solid var(--border);
@@ -260,13 +290,74 @@
             display: flex;
             flex-direction: column;
             gap: 8px;
+            transition: 0.2s;
         }
+        .recipe-card.clickable { cursor: pointer; }
+        .recipe-card.clickable:active { transform: scale(0.99); border-color: var(--button); }
         .recipe-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
         .recipe-title { font-size: 15px; font-weight: 700; color: var(--text); }
         .recipe-time { background: var(--badge-bg); color: var(--button); font-size: 11px; font-weight: 600; padding: 3px 7px; border-radius: 6px; white-space: nowrap; }
         .recipe-macros { font-size: 12px; color: var(--gold); font-weight: 600; }
+        .recipe-desc { font-size: 13px; color: var(--hint); line-height: 1.4; }
+        .recipe-cta { font-size: 12px; color: var(--button); font-weight: 600; margin-top: 2px; }
         .recipe-section-title { font-size: 12px; font-weight: 700; color: var(--hint); text-transform: uppercase; letter-spacing: 0.4px; margin-top: 2px; }
         .recipe-list { padding-left: 16px; font-size: 13px; color: var(--text); line-height: 1.45; display: flex; flex-direction: column; gap: 3px; }
+
+        /* Редактор ингредиентов для списка покупок */
+        .ing-edit-row {
+            background: var(--input-bg);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 8px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .ing-edit-row.in-home {
+            border-color: rgba(34, 197, 94, 0.35);
+        }
+        .ing-top-line {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .ing-check {
+            width: 20px;
+            height: 20px;
+            border-radius: 6px;
+            border: 2px solid var(--button);
+            background: transparent;
+            color: var(--button-text);
+            font-size: 13px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .ing-check.checked {
+            background: var(--button);
+        }
+        .ing-inputs {
+            display: flex;
+            gap: 6px;
+            flex: 1;
+        }
+        .ing-inputs input[type="text"] {
+            padding: 7px 9px !important;
+            font-size: 13.5px !important;
+            border-radius: 7px !important;
+            background: var(--secondary-bg) !important;
+        }
+        .ing-inputs input.ing-name-inp { flex: 2; }
+        .ing-inputs input.ing-qty-inp { flex: 1; min-width: 68px; }
+        .in-home-badge {
+            font-size: 11px;
+            color: var(--success);
+            font-weight: 600;
+            padding-left: 28px;
+        }
 
         /* Карточки участников */
         .member-row {
@@ -353,1206 +444,4 @@
         </div>
 
         <div class="space-toolbar">
-            <button class="tool-btn primary" id="inviteBtn">🔗 Пригласить</button>
-            <button class="tool-btn" id="membersBtn">👥 Участники</button>
-            <button class="tool-btn" id="renameSpaceBtn">✏️ Название</button>
-            <button class="tool-btn" id="manageSpacesBtn">➕ Списки</button>
-        </div>
-
-        <div class="tabs">
-            <div class="tab active" id="tab-buy">🛒 Купить (<span id="count-buy">0</span>)</div>
-            <div class="tab" id="tab-home">🏠 Дома (<span id="count-home">0</span>)</div>
-        </div>
-
-        <form class="add-form" id="addForm">
-            <input type="text" id="nameInput" placeholder="Что нужно купить..." required autocomplete="off">
-            <input type="text" id="qtyInput" placeholder="Кол-во" autocomplete="off">
-            <button type="submit" id="submitBtn">+</button>
-        </form>
-
-        <div class="chef-bar" id="chefBar">
-            <button type="button" class="chef-btn" id="openRecipesBtn">👨‍🍳 Что приготовить из того, что есть дома?</button>
-        </div>
-
-        <div class="list" id="itemsList"></div>
-    </div>
-
-    <!-- Модалка рецептов от Gemini -->
-    <div class="modal" id="recipesModal">
-        <div class="modal-content">
-            <h3>👨‍🍳 Идеи от шефа Gemini</h3>
-            <p id="recipesSubtitle">Подбираем блюда из продуктов в разделе «Дома»...</p>
-            <div id="recipesList" style="display: flex; flex-direction: column; gap: 10px;"></div>
-            <button class="btn-full" id="moreRecipesBtn" style="display: none;">🔄 Придумать ещё</button>
-            <div class="modal-btns">
-                <button class="btn-cancel" id="closeRecipesBtn">Закрыть</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Модалка редактирования продукта -->
-    <div class="modal" id="editModal">
-        <div class="modal-content">
-            <h3>Редактировать продукт</h3>
-            <input type="hidden" id="editId">
-            <input type="text" id="editName" placeholder="Название">
-            <input type="text" id="editQty" placeholder="Количество (например: 2 шт, 500 г)">
-            <div class="modal-btns">
-                <button class="btn-cancel" id="cancelEditBtn">Отмена</button>
-                <button class="btn-save" id="saveEditBtn">Сохранить</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Модалка переименования пространства -->
-    <div class="modal" id="spaceModal">
-        <div class="modal-content">
-            <h3>Общее название холодильника</h3>
-            <p>Это название увидят все участники данного списка:</p>
-            <input type="text" id="spaceTitleInput" placeholder="Например: Наш дом">
-            <div class="modal-btns">
-                <button class="btn-cancel" id="cancelSpaceBtn">Отмена</button>
-                <button class="btn-save" id="saveSpaceBtn">Сохранить</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Модалка управления участниками -->
-    <div class="modal" id="membersModal">
-        <div class="modal-content">
-            <h3>👥 Участники «<span id="membersSpaceName"></span>»</h3>
-            <p id="membersRoleHint"></p>
-            <div id="membersList" style="display: flex; flex-direction: column; gap: 8px;"></div>
-            <button class="btn-full danger" id="leaveSpaceBtn" style="display: none; margin-top: 4px;">🚪 Покинуть этот список</button>
-            <div class="modal-btns">
-                <button class="btn-cancel" id="closeMembersBtn">Закрыть</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Модалка приглашения -->
-    <div class="modal" id="inviteModal">
-        <div class="modal-content">
-            <h3>Пригласить в «<span id="inviteSpaceName"></span>»</h3>
-            <p>Отправь ссылку в Telegram или передай код приглашения — список начнёт синхронизироваться автоматически:</p>
-            <div class="code-box" id="inviteCodeBox"></div>
-            <button class="btn-full" id="shareTgBtn">📤 Отправить приглашение в Telegram</button>
-            <button class="btn-full secondary" id="copyCodeBtn">📋 Скопировать код</button>
-            <div class="modal-btns">
-                <button class="btn-cancel" id="closeInviteBtn">Закрыть</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Модалка создания / подключения к списку -->
-    <div class="modal" id="manageModal">
-        <div class="modal-content">
-            <h3>Управление списками</h3>
-            <p>Подключиться к существующему списку по коду от друга:</p>
-            <div style="display: flex; gap: 6px;">
-                <input type="text" id="joinCodeInput" placeholder="Вставь код (напр. sp_a1b2c3)">
-                <button class="btn-save" id="joinSpaceBtn" style="white-space: nowrap;">Войти</button>
-            </div>
-            <hr style="border: none; border-top: 1px solid var(--border); margin: 4px 0;">
-            <p>Или создай новый отдельный список (например, для дачи или родителей):</p>
-            <button class="btn-full secondary" id="createNewSpaceBtn">+ Создать новый список</button>
-            <div class="modal-btns">
-                <button class="btn-cancel" id="closeManageBtn">Закрыть</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Модалка достижений -->
-    <div class="modal" id="achievementsModal">
-        <div class="modal-content">
-            <h3>🏆 Достижения (<span id="achModalCount">0/8</span>)</h3>
-            <div id="achievementsList" style="display: flex; flex-direction: column; gap: 8px;"></div>
-            <div class="modal-btns">
-                <button class="btn-cancel" id="closeAchBtn">Закрыть</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Модалка тем -->
-    <div class="modal" id="themeModal">
-        <div class="modal-content">
-            <h3>🎨 Тема оформления</h3>
-            <div class="theme-option" data-theme=""><span>🌌 Глубокий ночной (по умолчанию)</span><span></span></div>
-            <div class="theme-option" data-theme="theme-light"><span>☀️ Светлый утренний</span><span></span></div>
-            <div class="theme-option" data-theme="theme-mint"><span>🌿 Шалфей и мята</span><span></span></div>
-            <div class="theme-option" data-theme="theme-latte"><span>☕ Тёплый латте</span><span></span></div>
-            <div class="theme-option" data-theme="theme-amethyst"><span>🔮 Спокойный аметист</span><span></span></div>
-            <div class="modal-btns">
-                <button class="btn-save" id="closeThemeBtn">Готово</button>
-            </div>
-        </div>
-    </div>
-
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-        import {
-            getFirestore, doc, getDoc, getDocs, setDoc, collection, query, where,
-            onSnapshot, addDoc, updateDoc, deleteDoc, serverTimestamp, arrayUnion, arrayRemove
-        } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-
-        const BOT_USERNAME = "fridgefoodtracker_app_bot";
-        const NOTIFY_WORKER_URL = "https://fridge-notify.rogachev-kirill770.workers.dev";
-
-        const firebaseConfig = {
-            apiKey: "AIzaSyAcl_SbOufWZXHACmeYa_nZmLCjeLZo3RU",
-            authDomain: "fridge-tracker-fbfe9.firebaseapp.com",
-            projectId: "fridge-tracker-fbfe9",
-            storageBucket: "fridge-tracker-fbfe9.firebasestorage.app",
-            messagingSenderId: "592905342330",
-            appId: "1:592905342330:web:e84ff10b4264e5b7e7dac3"
-        };
-
-        const EMOJI_MAP = [
-            { keys: ['молок', 'кефир', 'ряженк', 'сливк'], icon: '🥛' },
-            { keys: ['сыр', 'моцарел', 'пармезан'], icon: '🧀' },
-            { keys: ['хлеб', 'батон', 'булк', 'лаваш'], icon: '🍞' },
-            { keys: ['яйц', 'яиц'], icon: '🥚' },
-            { keys: ['куриц', 'мяс', 'говядин', 'индейк', 'фарш', 'стейк'], icon: '🥩' },
-            { keys: ['рыб', 'лосос', 'форел', 'тунец'], icon: '🐟' },
-            { keys: ['яблок', 'банан', 'апельсин', 'мандарин', 'фрукт'], icon: '🍎' },
-            { keys: ['помидор', 'томат', 'огур', 'карто', 'морков', 'лук', 'овощ'], icon: '🥦' },
-            { keys: ['кофе', 'чай'], icon: '☕' },
-            { keys: ['вода', 'водичк'], icon: '💧' },
-            { keys: ['чипс', 'сухарик', 'кирик', 'хрумк'], icon: '🍟' },
-            { keys: ['кол', 'газировк', 'пепси', 'газяв'], icon: '🥤' },
-            { keys: ['пив', 'вин', 'шампан'], icon: '🍻' },
-            { keys: ['шоколад', 'конфет', 'торт', 'печень'], icon: '🍫' }
-        ];
-
-        const ACHIEVEMENTS = [
-            { id: 'first_buy', icon: '🛒', title: 'Первый поход', desc: 'Купить первый продукт из списка', stat: 'bought', target: 1 },
-            { id: 'basket_25', icon: '🧺', title: 'Полная корзина', desc: 'Купить 25 продуктов', stat: 'bought', target: 25 },
-            { id: 'chef_100', icon: '👑', title: 'Шеф-закупщик', desc: 'Купить 100 продуктов', stat: 'bought', target: 100 },
-            { id: 'planner_10', icon: '📝', title: 'Планировщик', desc: 'Добавить 10 позиций в списки', stat: 'added', target: 10 },
-            { id: 'home_owner', icon: '🏡', title: 'Хозяин дома', desc: 'Дать своё название пространству', stat: 'named', target: 1 },
-            { id: 'team_player', icon: '🤝', title: 'Командный игрок', desc: 'Поделиться списком или войти по коду', stat: 'shared', target: 1 },
-            { id: 'full_fridge', icon: '🥦', title: 'Запас прочности', desc: 'Хранить в разделе «Дома» 15 продуктов', stat: 'home_peak', target: 15 },
-            { id: 'night_owl', icon: '🌙', title: 'Ночной дожор', desc: 'Добавить или купить продукт после 23:00', stat: 'night', target: 1 }
-        ];
-
-        const app = initializeApp(firebaseConfig);
-        const auth = getAuth(app);
-        const db = getFirestore(app);
-
-        const tg = window.Telegram.WebApp;
-        tg.expand();
-        tg.ready();
-
-        let userProfile = null;
-        let spacesMeta = {};
-        let spaceListeners = {};
-        let unsubscribeProfile = null;
-        let currentSpace = '';
-        let currentTab = 'buy';
-        let items = [];
-        let unsubscribeItems = null;
-        let toastQueue = [];
-        let isShowingToast = false;
-        let tapCount = 0;
-        let tapResetTimer = null;
-        let generatedRecipeTitles = [];
-
-        function generateSpaceCode() {
-            const rand = Math.random().toString(36).substring(2, 8) + Math.random().toString(36).substring(2, 6);
-            return `sp_${rand}`;
-        }
-
-        function getSpaceTitle(spaceId) {
-            return spacesMeta[spaceId]?.title || userProfile?.space_names?.[spaceId] || `🏡 Мой список`;
-        }
-
-        function isCurrentSpaceOwner() {
-            const meta = spacesMeta[currentSpace];
-            if (!meta) return true;
-            return meta.owner_id === userProfile?.id;
-        }
-
-        function updateToolbarPermissions() {
-            const renameBtn = document.getElementById('renameSpaceBtn');
-            renameBtn.style.display = isCurrentSpaceOwner() ? '' : 'none';
-        }
-
-        function syncSpacesMetadata(spaceIds) {
-            const activeSet = new Set(spaceIds);
-
-            for (const id of Object.keys(spaceListeners)) {
-                if (!activeSet.has(id)) {
-                    spaceListeners[id]();
-                    delete spaceListeners[id];
-                    delete spacesMeta[id];
-                }
-            }
-
-            spaceIds.forEach((spaceId) => {
-                if (spaceListeners[spaceId]) return;
-                const spaceRef = doc(db, "spaces", spaceId);
-
-                spaceListeners[spaceId] = onSnapshot(spaceRef, async (snap) => {
-                    if (snap.exists()) {
-                        const data = snap.data();
-                        spacesMeta[spaceId] = data;
-
-                        if (Array.isArray(data.banned_users) && data.banned_users.includes(userProfile.id)) {
-                            await removeSpaceFromSelf(spaceId, true);
-                            return;
-                        }
-
-                        if (!data.title && data.owner_id === userProfile.id && userProfile.space_names?.[spaceId]) {
-                            await updateDoc(spaceRef, { title: userProfile.space_names[spaceId] });
-                        }
-                    } else {
-                        const legacyTitle = userProfile.space_names?.[spaceId] || '';
-                        const initialData = {
-                            title: legacyTitle,
-                            owner_id: userProfile.id,
-                            banned_users: [],
-                            created_at: serverTimestamp()
-                        };
-                        spacesMeta[spaceId] = initialData;
-                        await setDoc(spaceRef, initialData, { merge: true });
-                    }
-
-                    renderSpaces();
-                    updateToolbarPermissions();
-                });
-            });
-        }
-
-        async function removeSpaceFromSelf(spaceId, wasKicked = false) {
-            if (!userProfile) return;
-            userProfile.spaces = userProfile.spaces.filter(id => id !== spaceId);
-
-            if (userProfile.spaces.length === 0) {
-                const freshCode = generateSpaceCode();
-                userProfile.spaces = [freshCode];
-                await setDoc(doc(db, "spaces", freshCode), {
-                    title: '',
-                    owner_id: userProfile.id,
-                    banned_users: [],
-                    created_at: serverTimestamp()
-                });
-                await updateDoc(doc(db, "users", userProfile.id), { spaces: [freshCode] });
-            } else {
-                await updateDoc(doc(db, "users", userProfile.id), { spaces: arrayRemove(spaceId) });
-            }
-
-            if (wasKicked) {
-                showToast('🚫', 'Доступ закрыт', 'Владелец удалил вас из списка');
-            }
-
-            if (currentSpace === spaceId) {
-                currentSpace = userProfile.spaces[0];
-                localStorage.setItem('selected_space', currentSpace);
-                subscribeToSpace(currentSpace);
-            }
-            syncSpacesMetadata(userProfile.spaces);
-            renderSpaces();
-            updateToolbarPermissions();
-        }
-
-        function getAutoEmoji(name) {
-            const lower = name.toLowerCase();
-            for (const entry of EMOJI_MAP) {
-                if (entry.keys.some(k => lower.includes(k))) return entry.icon + ' ';
-            }
-            return '🛍️ ';
-        }
-
-        function showToast(icon, title, text) {
-            toastQueue.push({ icon, title, text });
-            if (!isShowingToast) processToastQueue();
-        }
-
-        function processToastQueue() {
-            if (toastQueue.length === 0) {
-                isShowingToast = false;
-                return;
-            }
-            isShowingToast = true;
-            const item = toastQueue.shift();
-            const toast = document.getElementById('toast');
-            document.getElementById('toastIcon').innerText = item.icon;
-            document.getElementById('toastTitle').innerText = item.title;
-            document.getElementById('toastName').innerText = item.text;
-
-            if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-            toast.classList.add('show');
-
-            setTimeout(() => {
-                toast.classList.remove('show');
-                setTimeout(processToastQueue, 400);
-            }, 3000);
-        }
-
-        function spawnEmojiRain(emojis = ['🍕', '🍔', '🥑', '🍩', '🍓', '🧀', '🥐']) {
-            for (let i = 0; i < 24; i++) {
-                const el = document.createElement('div');
-                el.className = 'falling-food';
-                el.innerText = emojis[Math.floor(Math.random() * emojis.length)];
-                el.style.left = Math.random() * 92 + 'vw';
-                el.style.animationDuration = (1.5 + Math.random() * 1.5) + 's';
-                el.style.animationDelay = (Math.random() * 0.6) + 's';
-                document.body.appendChild(el);
-                setTimeout(() => el.remove(), 3500);
-            }
-        }
-
-        function applyTheme(themeClass) {
-            document.body.className = themeClass || '';
-            document.querySelectorAll('.theme-option').forEach(el => {
-                const isSelected = (el.dataset.theme || '') === (themeClass || '');
-                el.classList.toggle('active', isSelected);
-                el.lastElementChild.innerText = isSelected ? '✓' : '';
-            });
-        }
-
-        function updateAchievementBadge() {
-            const unlockedCount = (userProfile?.unlocked_achievements || []).length;
-            const label = `${unlockedCount}/${ACHIEVEMENTS.length}`;
-            document.getElementById('achBadgeCount').innerText = label;
-            document.getElementById('achModalCount').innerText = label;
-        }
-
-        async function recordProgress(updates) {
-            if (!userProfile) return;
-            const stats = {
-                bought: 0,
-                added: 0,
-                named: 0,
-                shared: 0,
-                home_peak: 0,
-                night: 0,
-                ...(userProfile.stats || {})
-            };
-
-            for (const [key, delta] of Object.entries(updates)) {
-                if (key === 'home_peak') {
-                    stats.home_peak = Math.max(stats.home_peak || 0, delta);
-                } else {
-                    stats[key] = (stats[key] || 0) + delta;
-                }
-            }
-
-            const unlocked = new Set(userProfile.unlocked_achievements || []);
-            let newlyUnlocked = [];
-
-            for (const ach of ACHIEVEMENTS) {
-                if (!unlocked.has(ach.id) && (stats[ach.stat] || 0) >= ach.target) {
-                    unlocked.add(ach.id);
-                    newlyUnlocked.push(ach);
-                }
-            }
-
-            userProfile.stats = stats;
-            userProfile.unlocked_achievements = Array.from(unlocked);
-            updateAchievementBadge();
-
-            newlyUnlocked.forEach(ach => showToast(ach.icon, 'Достижение открыто!', ach.title));
-
-            await updateDoc(doc(db, "users", userProfile.id), {
-                stats: userProfile.stats,
-                unlocked_achievements: userProfile.unlocked_achievements
-            });
-        }
-
-        function renderAchievementsModal() {
-            const list = document.getElementById('achievementsList');
-            list.innerHTML = '';
-            const stats = userProfile?.stats || {};
-            const unlocked = new Set(userProfile?.unlocked_achievements || []);
-
-            ACHIEVEMENTS.forEach(ach => {
-                const isDone = unlocked.has(ach.id);
-                const currentVal = Math.min(stats[ach.stat] || 0, ach.target);
-                const pct = Math.round((currentVal / ach.target) * 100);
-
-                const card = document.createElement('div');
-                card.className = `ach-card ${isDone ? 'unlocked' : ''}`;
-                card.innerHTML = `
-                    <div class="ach-icon">${ach.icon}</div>
-                    <div class="ach-body">
-                        <div class="ach-title">
-                            <span>${ach.title}</span>
-                            <span style="font-size: 12px; color: ${isDone ? 'var(--gold)' : 'var(--hint)'};">
-                                ${isDone ? '✓ Открыто' : `${currentVal}/${ach.target}`}
-                            </span>
-                        </div>
-                        <div class="ach-desc">${ach.desc}</div>
-                        <div class="ach-bar"><div class="ach-bar-fill" style="width: ${isDone ? 100 : pct}%"></div></div>
-                    </div>
-                `;
-                list.appendChild(card);
-            });
-        }
-
-        async function canJoinSpace(spaceId, userId) {
-            const spaceSnap = await getDoc(doc(db, "spaces", spaceId));
-            if (spaceSnap.exists()) {
-                const banned = spaceSnap.data().banned_users || [];
-                if (banned.includes(userId)) return false;
-            }
-            return true;
-        }
-
-        async function start() {
-            const tgUser = tg.initDataUnsafe?.user;
-            if (!tgUser || !tgUser.id) {
-                document.getElementById('loader').innerText = "Откройте приложение через Telegram.";
-                return;
-            }
-
-            try {
-                const cred = await signInAnonymously(auth);
-                const tgIdStr = String(tgUser.id);
-
-                await setDoc(doc(db, "sessions", cred.user.uid), { tg_id: tgIdStr }, { merge: true });
-
-                const userRef = doc(db, "users", tgIdStr);
-                const userSnap = await getDoc(userRef);
-
-                const startParam = tg.initDataUnsafe?.start_param?.trim();
-                const isValidFormat = startParam && /^[a-zA-Z0-9_-]{3,40}$/.test(startParam);
-                const isAllowedInvite = isValidFormat && await canJoinSpace(startParam, tgIdStr);
-
-                if (isValidFormat && !isAllowedInvite) {
-                    showToast('🚫', 'Доступ ограничен', 'Вы были удалены из этого списка');
-                }
-
-                if (!userSnap.exists() || !userSnap.data().spaces?.length) {
-                    const displayName = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ') || 'Пользователь';
-                    const initialSpace = isAllowedInvite ? startParam : generateSpaceCode();
-
-                    if (!isAllowedInvite) {
-                        await setDoc(doc(db, "spaces", initialSpace), {
-                            title: '',
-                            owner_id: tgIdStr,
-                            banned_users: [],
-                            created_at: serverTimestamp()
-                        });
-                    }
-
-                    userProfile = {
-                        id: tgIdStr,
-                        name: displayName,
-                        spaces: [initialSpace],
-                        space_names: {},
-                        stats: { shared: isAllowedInvite ? 1 : 0 },
-                        unlocked_achievements: [],
-                        theme: ''
-                    };
-
-                    await setDoc(userRef, {
-                        name: displayName,
-                        spaces: [initialSpace],
-                        space_names: {},
-                        stats: userProfile.stats,
-                        unlocked_achievements: [],
-                        theme: ''
-                    });
-                } else {
-                    userProfile = {
-                        id: tgIdStr,
-                        space_names: {},
-                        stats: {},
-                        unlocked_achievements: [],
-                        theme: '',
-                        ...userSnap.data()
-                    };
-
-                    if (isAllowedInvite && !userProfile.spaces.includes(startParam)) {
-                        userProfile.spaces.push(startParam);
-                        await updateDoc(userRef, { spaces: arrayUnion(startParam) });
-                        await recordProgress({ shared: 1 });
-                    }
-                }
-
-                unsubscribeProfile = onSnapshot(userRef, (snap) => {
-                    if (!snap.exists()) return;
-                    const newSpaces = snap.data().spaces || [];
-                    if (JSON.stringify(newSpaces) !== JSON.stringify(userProfile.spaces)) {
-                        userProfile.spaces = newSpaces.length ? newSpaces : userProfile.spaces;
-                        if (!userProfile.spaces.includes(currentSpace)) {
-                            currentSpace = userProfile.spaces[0];
-                            localStorage.setItem('selected_space', currentSpace);
-                            subscribeToSpace(currentSpace);
-                        }
-                        syncSpacesMetadata(userProfile.spaces);
-                        renderSpaces();
-                        updateToolbarPermissions();
-                    }
-                });
-
-                const initialSync = {};
-                if (Object.keys(userProfile.space_names || {}).length > 0 && !(userProfile.stats?.named)) {
-                    initialSync.named = 1;
-                }
-                if ((userProfile.spaces?.length || 0) > 1 && !(userProfile.stats?.shared)) {
-                    initialSync.shared = 1;
-                }
-                if (Object.keys(initialSync).length > 0) {
-                    await recordProgress(initialSync);
-                }
-
-                const savedSpace = localStorage.getItem('selected_space');
-                currentSpace = isAllowedInvite
-                    ? startParam
-                    : (userProfile.spaces.includes(savedSpace) ? savedSpace : userProfile.spaces[0]);
-
-                localStorage.setItem('selected_space', currentSpace);
-                applyTheme(userProfile.theme || '');
-
-                document.getElementById('loader').style.display = 'none';
-                document.getElementById('app').style.display = 'block';
-
-                updateAchievementBadge();
-                syncSpacesMetadata(userProfile.spaces);
-                renderSpaces();
-                subscribeToSpace(currentSpace);
-
-                const curSpaceDoc = await getDoc(doc(db, "spaces", currentSpace));
-                const existingTitle = curSpaceDoc.exists() ? curSpaceDoc.data().title : userProfile.space_names?.[currentSpace];
-                const ownerId = curSpaceDoc.exists() ? curSpaceDoc.data().owner_id : tgIdStr;
-
-                if (!existingTitle && ownerId === tgIdStr) {
-                    openSpaceModal();
-                }
-            } catch (err) {
-                console.error(err);
-                document.getElementById('loader').innerText = "Ошибка подключения: " + err.message;
-            }
-        }
-
-        function renderSpaces() {
-            const container = document.getElementById('spaceSwitcher');
-            container.innerHTML = '';
-            userProfile.spaces.forEach((spaceId, idx) => {
-                const pill = document.createElement('div');
-                pill.className = `space-pill ${spaceId === currentSpace ? 'active' : ''}`;
-                const title = spacesMeta[spaceId]?.title || userProfile.space_names?.[spaceId] || `🏡 Список #${idx + 1}`;
-                pill.innerText = title;
-                pill.onclick = () => {
-                    if (currentSpace === spaceId) {
-                        tapCount++;
-                        clearTimeout(tapResetTimer);
-                        tapResetTimer = setTimeout(() => tapCount = 0, 1500);
-                        if (tapCount >= 7) {
-                            tapCount = 0;
-                            spawnEmojiRain();
-                            showToast('🍕', 'Секрет найден!', 'Продуктовый дождь активирован');
-                        }
-                        return;
-                    }
-                    tapCount = 0;
-                    currentSpace = spaceId;
-                    localStorage.setItem('selected_space', spaceId);
-                    if (tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
-                    renderSpaces();
-                    updateToolbarPermissions();
-                    subscribeToSpace(spaceId);
-                };
-                container.appendChild(pill);
-            });
-        }
-
-        function subscribeToSpace(spaceId) {
-            if (unsubscribeItems) unsubscribeItems();
-            const q = query(collection(db, "items"), where("space_id", "==", spaceId));
-            unsubscribeItems = onSnapshot(q, (snapshot) => {
-                items = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-                items.sort((a, b) => (b.created_at?.seconds || 0) - (a.created_at?.seconds || 0));
-
-                const homeCount = items.filter(i => i.status === 'home').length;
-                if (homeCount > (userProfile?.stats?.home_peak || 0)) {
-                    recordProgress({ home_peak: homeCount });
-                }
-
-                render();
-            });
-        }
-
-        function getDaysAgo(timestamp) {
-            if (!timestamp?.seconds) return 0;
-            const diffMs = Date.now() - timestamp.seconds * 1000;
-            return Math.floor(diffMs / (1000 * 60 * 60 * 24));
-        }
-
-        function render() {
-            const buyItems = items.filter(i => i.status === 'buy');
-            const homeItems = items.filter(i => i.status === 'home');
-
-            document.getElementById('count-buy').innerText = buyItems.length;
-            document.getElementById('count-home').innerText = homeItems.length;
-
-            const chefBar = document.getElementById('chefBar');
-            chefBar.style.display = (currentTab === 'home' && homeItems.length > 0) ? 'block' : 'none';
-
-            const filtered = currentTab === 'buy' ? buyItems : homeItems;
-            const listEl = document.getElementById('itemsList');
-            listEl.innerHTML = '';
-
-            if (filtered.length === 0) {
-                listEl.innerHTML = currentTab === 'buy'
-                    ? `<div class="empty-state"><div class="empty-emoji">🎉</div><div>Миссия выполнена! Список покупок пуст</div></div>`
-                    : `<div class="empty-state"><div class="empty-emoji">🕸️</div><div>В холодильнике повесилась мышь.<br>Пора в магазин!</div></div>`;
-                return;
-            }
-
-            filtered.forEach(item => {
-                const row = document.createElement('div');
-                let freshClass = '';
-                let freshBadge = '';
-
-                if (item.status === 'home') {
-                    const daysAgo = getDaysAgo(item.updated_at || item.created_at);
-                    if (daysAgo >= 10) {
-                        freshClass = 'fresh-danger';
-                        freshBadge = `<span class="fresh-tag danger">⚠️ ${daysAgo} дн. — проверь срок!</span>`;
-                    } else if (daysAgo >= 5) {
-                        freshClass = 'fresh-warn';
-                        freshBadge = `<span class="fresh-tag warn">⏳ Лежит ${daysAgo} дн.</span>`;
-                    }
-                }
-
-                row.className = `item ${freshClass}`;
-                const isDiet = /^(вода|водичка|воздух)$/i.test(item.name.trim());
-
-                const info = document.createElement('div');
-                info.className = 'item-info';
-                info.innerHTML = `
-                    <div class="item-name">${getAutoEmoji(item.name)}${escapeHtml(item.name)}</div>
-                    <div class="item-meta">
-                        ${item.quantity ? `<span class="qty-badge">${escapeHtml(item.quantity)}</span>` : ''}
-                        <span>доб. ${escapeHtml(item.added_by || '')}</span>
-                        ${freshBadge}
-                    </div>
-                `;
-                info.onclick = () => openEdit(item);
-
-                const actions = document.createElement('div');
-                actions.className = 'actions';
-
-                const moveBtn = document.createElement('button');
-                if (currentTab === 'buy') {
-                    moveBtn.className = `btn-icon ${isDiet ? 'btn-move-diet' : 'btn-move-home'}`;
-                    moveBtn.innerText = isDiet ? '💧 Попил' : '✓ Купил';
-                    moveBtn.onclick = () => toggleStatus(item, 'home');
-                } else {
-                    moveBtn.className = 'btn-icon btn-move-buy';
-                    moveBtn.innerText = '🛒 Кончилось';
-                    moveBtn.onclick = () => toggleStatus(item, 'buy');
-                }
-
-                const delBtn = document.createElement('button');
-                delBtn.className = 'btn-icon btn-del';
-                delBtn.innerText = '✕';
-                delBtn.onclick = () => removeItem(item.id);
-
-                actions.appendChild(moveBtn);
-                actions.appendChild(delBtn);
-                row.appendChild(info);
-                row.appendChild(actions);
-                listEl.appendChild(row);
-            });
-        }
-
-        // Генерация рецептов через Gemini
-        async function fetchRecipes(isMore = false) {
-            const homeItems = items.filter(i => i.status === 'home');
-            if (homeItems.length === 0) return;
-
-            if (!isMore) {
-                generatedRecipeTitles = [];
-            }
-
-            const subtitleEl = document.getElementById('recipesSubtitle');
-            const listEl = document.getElementById('recipesList');
-            const moreBtn = document.getElementById('moreRecipesBtn');
-
-            document.getElementById('recipesModal').classList.add('open');
-            subtitleEl.innerText = isMore
-                ? 'Придумываем новые варианты, не похожие на предыдущие...'
-                : 'Gemini изучает продукты в вашем холодильнике...';
-
-            if (!isMore) {
-                listEl.innerHTML = '<div style="text-align:center; padding: 24px 0; font-size: 28px;">🍳</div>';
-            }
-            moreBtn.disabled = true;
-            moreBtn.innerText = '⏳ Генерируем...';
-
-            const payloadItems = homeItems.map(i => ({
-                name: i.name,
-                quantity: i.quantity || '',
-                daysAgo: getDaysAgo(i.updated_at || i.created_at)
-            }));
-
-            try {
-                const res = await fetch(`${NOTIFY_WORKER_URL}/recipes`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        items: payloadItems,
-                        excludeTitles: generatedRecipeTitles
-                    })
-                });
-
-                const data = await res.json();
-                if (!res.ok) {
-                    throw new Error(data.error || 'Ошибка получения рецептов');
-                }
-
-                const recipes = Array.isArray(data.recipes) ? data.recipes : [];
-                if (recipes.length === 0) {
-                    throw new Error('Не удалось подобрать блюда из этих продуктов');
-                }
-
-                recipes.forEach(r => {
-                    if (r.title) generatedRecipeTitles.push(r.title);
-                });
-
-                subtitleEl.innerText = `Подобрано на основе ${homeItems.length} продуктов дома:`;
-                listEl.innerHTML = '';
-
-                recipes.forEach(recipe => {
-                    const card = document.createElement('div');
-                    card.className = 'recipe-card';
-
-                    const ingHtml = (recipe.ingredients || [])
-                        .map(ing => `<li>${escapeHtml(ing)}</li>`)
-                        .join('');
-
-                    const stepsHtml = (recipe.steps || [])
-                        .map(st => `<li>${escapeHtml(st)}</li>`)
-                        .join('');
-
-                    card.innerHTML = `
-                        <div class="recipe-header">
-                            <div class="recipe-title">${escapeHtml(recipe.title || 'Блюдо')}</div>
-                            ${recipe.time ? `<div class="recipe-time">⏱ ${escapeHtml(recipe.time)}</div>` : ''}
-                        </div>
-                        ${recipe.macros ? `<div class="recipe-macros">${escapeHtml(recipe.macros)}</div>` : ''}
-                        <div class="recipe-section-title">Ингредиенты:</div>
-                        <ul class="recipe-list">${ingHtml}</ul>
-                        <div class="recipe-section-title">Приготовление:</div>
-                        <ol class="recipe-list">${stepsHtml}</ol>
-                    `;
-                    listEl.appendChild(card);
-                });
-
-                moreBtn.style.display = 'block';
-                moreBtn.disabled = false;
-                moreBtn.innerText = '🔄 Придумать ещё';
-                if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-            } catch (err) {
-                console.error(err);
-                subtitleEl.innerText = 'Не удалось составить рецепты:';
-                listEl.innerHTML = `<p style="color: var(--danger);">${escapeHtml(err.message)}</p>`;
-                moreBtn.style.display = 'block';
-                moreBtn.disabled = false;
-                moreBtn.innerText = '🔄 Попробовать снова';
-            }
-        }
-
-        document.getElementById('openRecipesBtn').onclick = () => fetchRecipes(false);
-        document.getElementById('moreRecipesBtn').onclick = () => fetchRecipes(true);
-        document.getElementById('closeRecipesBtn').onclick = () => {
-            document.getElementById('recipesModal').classList.remove('open');
-        };
-
-        // Управление участниками
-        async function openMembersModal() {
-            document.getElementById('membersSpaceName').innerText = getSpaceTitle(currentSpace);
-            const listEl = document.getElementById('membersList');
-            const roleHint = document.getElementById('membersRoleHint');
-            const leaveBtn = document.getElementById('leaveSpaceBtn');
-
-            listEl.innerHTML = '<p style="text-align:center;">Загрузка участников...</p>';
-            document.getElementById('membersModal').classList.add('open');
-
-            const isOwner = isCurrentSpaceOwner();
-            const ownerId = spacesMeta[currentSpace]?.owner_id || userProfile.id;
-
-            roleHint.innerText = isOwner
-                ? 'Вы владелец этого хранилища. Вы можете удалять лишних участников.'
-                : 'Вы участник этого хранилища.';
-
-            leaveBtn.style.display = isOwner ? 'none' : 'block';
-
-            try {
-                const q = query(collection(db, "users"), where("spaces", "array-contains", currentSpace));
-                const snap = await getDocs(q);
-
-                listEl.innerHTML = '';
-                const members = [];
-                snap.forEach(d => members.push({ id: d.id, ...d.data() }));
-
-                members.sort((a, b) => (a.id === ownerId ? -1 : b.id === ownerId ? 1 : 0));
-
-                members.forEach(member => {
-                    const row = document.createElement('div');
-                    row.className = 'member-row';
-
-                    const isMemberOwner = member.id === ownerId;
-                    const isSelf = member.id === userProfile.id;
-
-                    const info = document.createElement('div');
-                    info.innerHTML = `
-                        <div class="member-name">${escapeHtml(member.name || 'Пользователь')} ${isSelf ? '(Вы)' : ''}</div>
-                        <div class="member-role ${isMemberOwner ? 'owner' : ''}">
-                            ${isMemberOwner ? '👑 Владелец' : 'Участник'}
-                        </div>
-                    `;
-                    row.appendChild(info);
-
-                    if (isOwner && !isSelf) {
-                        const kickBtn = document.createElement('button');
-                        kickBtn.className = 'btn-kick';
-                        kickBtn.innerText = 'Удалить';
-                        kickBtn.onclick = async () => {
-                            kickBtn.disabled = true;
-                            kickBtn.innerText = '...';
-                            await kickMember(member.id, member.name);
-                            openMembersModal();
-                        };
-                        row.appendChild(kickBtn);
-                    }
-
-                    listEl.appendChild(row);
-                });
-            } catch (err) {
-                console.error(err);
-                listEl.innerHTML = '<p style="color: var(--danger);">Не удалось загрузить участников.</p>';
-            }
-        }
-
-        async function kickMember(targetId, targetName) {
-            if (!isCurrentSpaceOwner()) return;
-            try {
-                await updateDoc(doc(db, "spaces", currentSpace), {
-                    banned_users: arrayUnion(targetId)
-                });
-                await updateDoc(doc(db, "users", targetId), {
-                    spaces: arrayRemove(currentSpace)
-                });
-                showToast('👋', 'Участник удалён', `${targetName || 'Пользователь'} больше не видит этот список`);
-            } catch (err) {
-                console.error("Ошибка при удалении участника:", err);
-                showToast('⚠️', 'Ошибка', 'Проверьте правила Firestore Rules');
-            }
-        }
-
-        document.getElementById('membersBtn').onclick = openMembersModal;
-        document.getElementById('closeMembersBtn').onclick = () => {
-            document.getElementById('membersModal').classList.remove('open');
-        };
-        document.getElementById('leaveSpaceBtn').onclick = async () => {
-            document.getElementById('membersModal').classList.remove('open');
-            await removeSpaceFromSelf(currentSpace, false);
-            showToast('🚪', 'Вы вышли', 'Список удалён из вашего профиля');
-        };
-
-        // Темы
-        document.getElementById('themeBtn').onclick = () => {
-            document.getElementById('themeModal').classList.add('open');
-        };
-        document.getElementById('closeThemeBtn').onclick = () => {
-            document.getElementById('themeModal').classList.remove('open');
-        };
-        document.querySelectorAll('.theme-option').forEach(opt => {
-            opt.onclick = async () => {
-                const chosenTheme = opt.dataset.theme || '';
-                applyTheme(chosenTheme);
-                if (userProfile) {
-                    userProfile.theme = chosenTheme;
-                    await updateDoc(doc(db, "users", userProfile.id), { theme: chosenTheme });
-                }
-            };
-        });
-
-        // Достижения модалка
-        document.getElementById('achievementsBtn').onclick = () => {
-            renderAchievementsModal();
-            document.getElementById('achievementsModal').classList.add('open');
-        };
-        document.getElementById('closeAchBtn').onclick = () => {
-            document.getElementById('achievementsModal').classList.remove('open');
-        };
-
-        // Приглашения
-        document.getElementById('inviteBtn').onclick = () => {
-            document.getElementById('inviteSpaceName').innerText = getSpaceTitle(currentSpace);
-            document.getElementById('inviteCodeBox').innerText = currentSpace;
-            document.getElementById('inviteModal').classList.add('open');
-        };
-        document.getElementById('closeInviteBtn').onclick = () => {
-            document.getElementById('inviteModal').classList.remove('open');
-        };
-        document.getElementById('copyCodeBtn').onclick = async () => {
-            navigator.clipboard?.writeText(currentSpace);
-            const btn = document.getElementById('copyCodeBtn');
-            btn.innerText = '✓ Код скопирован';
-            setTimeout(() => btn.innerText = '📋 Скопировать код', 2000);
-            await recordProgress({ shared: 1 });
-        };
-        document.getElementById('shareTgBtn').onclick = async () => {
-            await recordProgress({ shared: 1 });
-            const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(`https://t.me/${BOT_USERNAME}?startapp=${currentSpace}`)}&text=${encodeURIComponent('Присоединяйся к нашему списку покупок 🛒')}`;
-            tg.openTelegramLink(shareUrl);
-        };
-
-        // Управление списками
-        document.getElementById('manageSpacesBtn').onclick = () => {
-            document.getElementById('joinCodeInput').value = '';
-            document.getElementById('manageModal').classList.add('open');
-        };
-        document.getElementById('closeManageBtn').onclick = () => {
-            document.getElementById('manageModal').classList.remove('open');
-        };
-        document.getElementById('joinSpaceBtn').onclick = async () => {
-            const code = document.getElementById('joinCodeInput').value.trim();
-            if (!code || !/^[a-zA-Z0-9_-]{3,40}$/.test(code)) return;
-
-            const allowed = await canJoinSpace(code, userProfile.id);
-            if (!allowed) {
-                showToast('🚫', 'Доступ запрещён', 'Владелец удалил вас из этого хранилища');
-                return;
-            }
-
-            document.getElementById('manageModal').classList.remove('open');
-            if (!userProfile.spaces.includes(code)) {
-                userProfile.spaces.push(code);
-                await updateDoc(doc(db, "users", userProfile.id), { spaces: arrayUnion(code) });
-                await recordProgress({ shared: 1 });
-            }
-            currentSpace = code;
-            localStorage.setItem('selected_space', code);
-            syncSpacesMetadata(userProfile.spaces);
-            renderSpaces();
-            updateToolbarPermissions();
-            subscribeToSpace(code);
-        };
-        document.getElementById('createNewSpaceBtn').onclick = async () => {
-            const newCode = generateSpaceCode();
-            document.getElementById('manageModal').classList.remove('open');
-
-            const newMeta = {
-                title: '',
-                owner_id: userProfile.id,
-                banned_users: [],
-                created_at: serverTimestamp()
-            };
-            spacesMeta[newCode] = newMeta;
-            await setDoc(doc(db, "spaces", newCode), newMeta);
-
-            userProfile.spaces.push(newCode);
-            await updateDoc(doc(db, "users", userProfile.id), { spaces: arrayUnion(newCode) });
-
-            currentSpace = newCode;
-            localStorage.setItem('selected_space', newCode);
-            syncSpacesMetadata(userProfile.spaces);
-            renderSpaces();
-            updateToolbarPermissions();
-            subscribeToSpace(newCode);
-            openSpaceModal();
-        };
-
-        // Вкладки
-        document.getElementById('tab-buy').onclick = () => {
-            currentTab = 'buy';
-            document.getElementById('tab-buy').classList.add('active');
-            document.getElementById('tab-home').classList.remove('active');
-            document.getElementById('nameInput').placeholder = 'Что нужно купить...';
-            render();
-        };
-        document.getElementById('tab-home').onclick = () => {
-            currentTab = 'home';
-            document.getElementById('tab-home').classList.add('active');
-            document.getElementById('tab-buy').classList.remove('active');
-            document.getElementById('nameInput').placeholder = 'Что есть дома...';
-            render();
-        };
-
-        // Переименование
-        function openSpaceModal() {
-            if (!isCurrentSpaceOwner()) return;
-            document.getElementById('spaceTitleInput').value = spacesMeta[currentSpace]?.title || userProfile?.space_names?.[currentSpace] || '';
-            document.getElementById('spaceModal').classList.add('open');
-        }
-        document.getElementById('renameSpaceBtn').onclick = openSpaceModal;
-        document.getElementById('cancelSpaceBtn').onclick = () => {
-            document.getElementById('spaceModal').classList.remove('open');
-        };
-        document.getElementById('saveSpaceBtn').onclick = async () => {
-            const newTitle = document.getElementById('spaceTitleInput').value.trim();
-            if (!newTitle || !currentSpace || !isCurrentSpaceOwner()) return;
-            document.getElementById('spaceModal').classList.remove('open');
-
-            spacesMeta[currentSpace] = { ...(spacesMeta[currentSpace] || { owner_id: userProfile.id }), title: newTitle };
-            renderSpaces();
-
-            await setDoc(doc(db, "spaces", currentSpace), {
-                title: newTitle,
-                owner_id: userProfile.id
-            }, { merge: true });
-
-            await recordProgress({ named: 1 });
-        };
-
-        // Уведомления участникам текущего хранилища
-        async function notifySpaceMembers(productName, quantity, actionType = 'added') {
-            if (!NOTIFY_WORKER_URL) return;
-            try {
-                const q = query(
-                    collection(db, "users"),
-                    where("spaces", "array-contains", currentSpace)
-                );
-                const snap = await getDocs(q);
-                const spaceTitle = getSpaceTitle(currentSpace);
-                const qtyText = quantity ? ` (${quantity})` : '';
-
-                const actionText = actionType === 'finished'
-                    ? `отметил(а), что закончилось: <b>${escapeHtml(productName)}${escapeHtml(qtyText)}</b>`
-                    : `добавил(а) в покупки: <b>${escapeHtml(productName)}${escapeHtml(qtyText)}</b>`;
-
-                const icon = actionType === 'finished' ? '⚠️' : '🛒';
-                const text = `${icon} <b>${escapeHtml(spaceTitle)}</b>\n${escapeHtml(userProfile.name)} ${actionText}`;
-
-                const requests = [];
-                snap.forEach((userDoc) => {
-                    const targetTgId = userDoc.id;
-                    if (targetTgId !== userProfile.id && /^\d+$/.test(targetTgId)) {
-                        requests.push(
-                            fetch(NOTIFY_WORKER_URL, {
-                                method: "POST",
-                                headers: { "Content-Type": "application/json" },
-                                body: JSON.stringify({
-                                    chat_id: targetTgId,
-                                    text: text
-                                })
-                            })
-                        );
-                    }
-                });
-                await Promise.allSettled(requests);
-            } catch (err) {
-                console.error("Ошибка отправки уведомления:", err);
-            }
-        }
-
-        // Продукты и пасхалки
-        function isNightTime() {
-            const h = new Date().getHours();
-            return h >= 23 || h < 5;
-        }
-
-        document.getElementById('addForm').onsubmit = async (e) => {
-            e.preventDefault();
-            const nameInput = document.getElementById('nameInput');
-            const qtyInput = document.getElementById('qtyInput');
-            const name = nameInput.value.trim();
-            const quantity = qtyInput.value.trim();
-            if (!name || !currentSpace) return;
-
-            const lowerName = name.toLowerCase();
-
-            if (currentTab === 'buy' && lowerName.includes('газява')) {
-                spawnEmojiRain(['🍟']);
-                showToast('🍟', 'Напоминание', 'Не забудь кирики');
-            }
-
-            if (currentTab === 'buy' && (lowerName.includes('хрумки') || lowerName.includes('кирики'))) {
-                spawnEmojiRain(['🥤']);
-                showToast('🥤', 'Напоминание', 'Не забудь газяву');
-            }
-
-            if (quantity === '777' || quantity === '100500') {
-                const btn = document.getElementById('submitBtn');
-                btn.innerText = '🎰';
-                setTimeout(() => btn.innerText = '+', 1200);
-                showToast('🎰', 'Оптовый склад', 'Ого, закупаемся на год вперёд?');
-            }
-
-            nameInput.value = '';
-            qtyInput.value = '';
-            if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
-
-            await addDoc(collection(db, "items"), {
-                space_id: currentSpace,
-                name,
-                quantity,
-                status: currentTab,
-                added_by: userProfile.name,
-                created_at: serverTimestamp(),
-                updated_at: serverTimestamp()
-            });
-
-            if (currentTab === 'buy') {
-                notifySpaceMembers(name, quantity, 'added');
-            }
-
-            const allNames = [...items.map(i => i.name.toLowerCase()), lowerName].join(' ');
-            if (allNames.includes('чипс') && (allNames.includes('кол') || allNames.includes('пив'))) {
-                spawnEmojiRain(['🍟', '🥤', '🍻']);
-                showToast('🎉', 'Пятничный набор', 'Отличный вечер гарантирован!');
-            }
-
-            const prog = { added: 1 };
-            if (isNightTime()) prog.night = 1;
-            await recordProgress(prog);
-        };
-
-        async function toggleStatus(item, newStatus) {
-            if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-            await updateDoc(doc(db, "items", item.id), {
-                status: newStatus,
-                updated_at: serverTimestamp()
-            });
-
-            if (newStatus === 'buy') {
-                notifySpaceMembers(item.name, item.quantity, 'finished');
-            }
-
-            if (newStatus === 'home') {
-                const prog = { bought: 1 };
-                if (isNightTime()) prog.night = 1;
-                await recordProgress(prog);
-            }
-        }
-
-        async function removeItem(id) {
-            if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
-            await deleteDoc(doc(db, "items", id));
-        }
-
-        function openEdit(item) {
-            document.getElementById('editId').value = item.id;
-            document.getElementById('editName').value = item.name;
-            document.getElementById('editQty').value = item.quantity || '';
-            document.getElementById('editModal').classList.add('open');
-        }
-        document.getElementById('cancelEditBtn').onclick = () => {
-            document.getElementById('editModal').classList.remove('open');
-        };
-        document.getElementById('saveEditBtn').onclick = async () => {
-            const id = document.getElementById('editId').value;
-            const name = document.getElementById('editName').value.trim();
-            const quantity = document.getElementById('editQty').value.trim();
-            if (!name) return;
-
-            document.getElementById('editModal').classList.remove('open');
-            await updateDoc(doc(db, "items", id), { name, quantity });
-        };
-
-        function escapeHtml(str) {
-            return String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-        }
-
-        start();
-    </script>
-</body>
-</html>
+            <button class="tool-btn primary"
