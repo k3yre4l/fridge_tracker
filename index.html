@@ -395,11 +395,12 @@
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
         import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
         import {
-            getFirestore, doc, getDoc, setDoc, collection, query, where,
+            getFirestore, doc, getDoc, getDocs, setDoc, collection, query, where,
             onSnapshot, addDoc, updateDoc, deleteDoc, serverTimestamp, arrayUnion
         } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
         const BOT_USERNAME = "fridgefoodtracker_app_bot";
+        const NOTIFY_WORKER_URL = "https://fridge-notify.rogachev-kirill770.workers.dev";
 
         const firebaseConfig = {
             apiKey: "AIzaSyAcl_SbOufWZXHACmeYa_nZmLCjeLZo3RU",
@@ -801,11 +802,11 @@
                 if (currentTab === 'buy') {
                     moveBtn.className = `btn-icon ${isDiet ? 'btn-move-diet' : 'btn-move-home'}`;
                     moveBtn.innerText = isDiet ? '💧 Попил' : '✓ Купил';
-                    moveBtn.onclick = () => toggleStatus(item.id, 'home');
+                    moveBtn.onclick = () => toggleStatus(item, 'home');
                 } else {
                     moveBtn.className = 'btn-icon btn-move-buy';
                     moveBtn.innerText = '🛒 Кончилось';
-                    moveBtn.onclick = () => toggleStatus(item.id, 'buy');
+                    moveBtn.onclick = () => toggleStatus(item, 'buy');
                 }
 
                 const delBtn = document.createElement('button');
@@ -946,6 +947,47 @@
             await recordProgress({ named: 1 });
         };
 
+        // Уведомления участникам текущего хранилища
+        async function notifySpaceMembers(productName, quantity, actionType = 'added') {
+            if (!NOTIFY_WORKER_URL) return;
+            try {
+                const q = query(
+                    collection(db, "users"),
+                    where("spaces", "array-contains", currentSpace)
+                );
+                const snap = await getDocs(q);
+                const spaceTitle = getSpaceTitle(currentSpace);
+                const qtyText = quantity ? ` (${quantity})` : '';
+
+                const actionText = actionType === 'finished'
+                    ? `отметил(а), что закончилось: <b>${escapeHtml(productName)}${escapeHtml(qtyText)}</b>`
+                    : `добавил(а) в покупки: <b>${escapeHtml(productName)}${escapeHtml(qtyText)}</b>`;
+
+                const icon = actionType === 'finished' ? '⚠️' : '🛒';
+                const text = `${icon} <b>${escapeHtml(spaceTitle)}</b>\n${escapeHtml(userProfile.name)} ${actionText}`;
+
+                const requests = [];
+                snap.forEach((userDoc) => {
+                    const targetTgId = userDoc.id;
+                    if (targetTgId !== userProfile.id && /^\d+$/.test(targetTgId)) {
+                        requests.push(
+                            fetch(NOTIFY_WORKER_URL, {
+                                method: "POST",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({
+                                    chat_id: targetTgId,
+                                    text: text
+                                })
+                            })
+                        );
+                    }
+                });
+                await Promise.allSettled(requests);
+            } catch (err) {
+                console.error("Ошибка отправки уведомления:", err);
+            }
+        }
+
         // Продукты и пасхалки
         function isNightTime() {
             const h = new Date().getHours();
@@ -996,6 +1038,11 @@
                 updated_at: serverTimestamp()
             });
 
+            // Пуш остальным участникам этого хранилища при добавлении в список покупок
+            if (currentTab === 'buy') {
+                notifySpaceMembers(name, quantity, 'added');
+            }
+
             // Пасхалка: Пятничный набор
             const allNames = [...items.map(i => i.name.toLowerCase()), lowerName].join(' ');
             if (allNames.includes('чипс') && (allNames.includes('кол') || allNames.includes('пив'))) {
@@ -1008,12 +1055,17 @@
             await recordProgress(prog);
         };
 
-        async function toggleStatus(id, newStatus) {
+        async function toggleStatus(item, newStatus) {
             if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-            await updateDoc(doc(db, "items", id), {
+            await updateDoc(doc(db, "items", item.id), {
                 status: newStatus,
                 updated_at: serverTimestamp()
             });
+
+            // Пуш остальным участникам этого хранилища, когда продукт закончился и вернулся в покупки
+            if (newStatus === 'buy') {
+                notifySpaceMembers(item.name, item.quantity, 'finished');
+            }
 
             if (newStatus === 'home') {
                 const prog = { bought: 1 };
