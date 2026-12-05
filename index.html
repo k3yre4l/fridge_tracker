@@ -160,7 +160,7 @@
         .tab.active { background: var(--button); color: var(--button-text); }
 
         /* Форма добавления */
-        .add-form { display: flex; gap: 8px; margin-bottom: 16px; }
+        .add-form { display: flex; gap: 8px; margin-bottom: 14px; }
         .add-form input {
             background: var(--secondary-bg); border: 1px solid var(--border);
             color: var(--text); -webkit-text-fill-color: var(--text);
@@ -172,6 +172,24 @@
         .add-form button {
             background: var(--button); color: var(--button-text); border: none;
             border-radius: 10px; padding: 0 16px; font-size: 20px; font-weight: bold; cursor: pointer;
+        }
+
+        /* Кнопка генерации рецептов */
+        .chef-bar { margin-bottom: 14px; display: none; }
+        .chef-btn {
+            width: 100%;
+            background: linear-gradient(135deg, rgba(56, 189, 248, 0.16), rgba(167, 139, 250, 0.18));
+            border: 1px solid var(--button);
+            color: var(--text);
+            padding: 11px 14px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
         }
 
         /* Карточки товаров */
@@ -211,7 +229,7 @@
         .modal.open { display: flex; }
         .modal-content {
             background: var(--secondary-bg); color: var(--text); border: 1px solid var(--border);
-            padding: 18px; border-radius: 14px; width: 100%; max-width: 390px; max-height: 85vh;
+            padding: 18px; border-radius: 14px; width: 100%; max-width: 410px; max-height: 86vh;
             overflow-y: auto; display: flex; flex-direction: column; gap: 12px;
         }
         .modal-content h3 { font-size: 17px; color: var(--text); }
@@ -228,8 +246,26 @@
         .btn-cancel { background: transparent; color: var(--hint); }
         .btn-save { background: var(--button); color: var(--button-text); }
         .btn-full { width: 100%; padding: 11px; border-radius: 9px; border: none; font-weight: 600; cursor: pointer; font-size: 14px; background: var(--button); color: var(--button-text); }
+        .btn-full:disabled { opacity: 0.55; cursor: not-allowed; }
         .btn-full.secondary { background: var(--badge-bg); color: var(--text); }
         .btn-full.danger { background: rgba(239, 68, 68, 0.16); color: var(--danger); }
+
+        /* Карточки рецептов */
+        .recipe-card {
+            background: var(--input-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 13px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .recipe-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+        .recipe-title { font-size: 15px; font-weight: 700; color: var(--text); }
+        .recipe-time { background: var(--badge-bg); color: var(--button); font-size: 11px; font-weight: 600; padding: 3px 7px; border-radius: 6px; white-space: nowrap; }
+        .recipe-macros { font-size: 12px; color: var(--gold); font-weight: 600; }
+        .recipe-section-title { font-size: 12px; font-weight: 700; color: var(--hint); text-transform: uppercase; letter-spacing: 0.4px; margin-top: 2px; }
+        .recipe-list { padding-left: 16px; font-size: 13px; color: var(--text); line-height: 1.45; display: flex; flex-direction: column; gap: 3px; }
 
         /* Карточки участников */
         .member-row {
@@ -333,7 +369,24 @@
             <button type="submit" id="submitBtn">+</button>
         </form>
 
+        <div class="chef-bar" id="chefBar">
+            <button type="button" class="chef-btn" id="openRecipesBtn">👨‍🍳 Что приготовить из того, что есть дома?</button>
+        </div>
+
         <div class="list" id="itemsList"></div>
+    </div>
+
+    <!-- Модалка рецептов от Gemini -->
+    <div class="modal" id="recipesModal">
+        <div class="modal-content">
+            <h3>👨‍🍳 Идеи от шефа Gemini</h3>
+            <p id="recipesSubtitle">Подбираем блюда из продуктов в разделе «Дома»...</p>
+            <div id="recipesList" style="display: flex; flex-direction: column; gap: 10px;"></div>
+            <button class="btn-full" id="moreRecipesBtn" style="display: none;">🔄 Придумать ещё</button>
+            <div class="modal-btns">
+                <button class="btn-cancel" id="closeRecipesBtn">Закрыть</button>
+            </div>
+        </div>
     </div>
 
     <!-- Модалка редактирования продукта -->
@@ -491,7 +544,7 @@
         tg.ready();
 
         let userProfile = null;
-        let spacesMeta = {}; // { [spaceId]: { title, owner_id, banned_users } }
+        let spacesMeta = {};
         let spaceListeners = {};
         let unsubscribeProfile = null;
         let currentSpace = '';
@@ -502,6 +555,7 @@
         let isShowingToast = false;
         let tapCount = 0;
         let tapResetTimer = null;
+        let generatedRecipeTitles = [];
 
         function generateSpaceCode() {
             const rand = Math.random().toString(36).substring(2, 8) + Math.random().toString(36).substring(2, 6);
@@ -523,7 +577,6 @@
             renameBtn.style.display = isCurrentSpaceOwner() ? '' : 'none';
         }
 
-        // Синхронизация метаданных (общее название, владелец, бан-лист) для всех пространств пользователя
         function syncSpacesMetadata(spaceIds) {
             const activeSet = new Set(spaceIds);
 
@@ -544,18 +597,15 @@
                         const data = snap.data();
                         spacesMeta[spaceId] = data;
 
-                        // Если текущего пользователя удалил владелец — автоматически убираем список
                         if (Array.isArray(data.banned_users) && data.banned_users.includes(userProfile.id)) {
                             await removeSpaceFromSelf(spaceId, true);
                             return;
                         }
 
-                        // Миграция старого локального названия в общее, если в документе spaces его ещё нет
                         if (!data.title && data.owner_id === userProfile.id && userProfile.space_names?.[spaceId]) {
                             await updateDoc(spaceRef, { title: userProfile.space_names[spaceId] });
                         }
                     } else {
-                        // Создаём общий документ для существующего пространства при первом входе
                         const legacyTitle = userProfile.space_names?.[spaceId] || '';
                         const initialData = {
                             title: legacyTitle,
@@ -821,7 +871,6 @@
                     }
                 }
 
-                // Слушаем изменения своего профиля в реальном времени (на случай удаления из чужого списка)
                 unsubscribeProfile = onSnapshot(userRef, (snap) => {
                     if (!snap.exists()) return;
                     const newSpaces = snap.data().spaces || [];
@@ -939,6 +988,10 @@
             document.getElementById('count-buy').innerText = buyItems.length;
             document.getElementById('count-home').innerText = homeItems.length;
 
+            // Показываем кнопку рецептов только во вкладке "Дома" и когда есть хотя бы 1 продукт
+            const chefBar = document.getElementById('chefBar');
+            chefBar.style.display = (currentTab === 'home' && homeItems.length > 0) ? 'block' : 'none';
+
             const filtered = currentTab === 'buy' ? buyItems : homeItems;
             const listEl = document.getElementById('itemsList');
             listEl.innerHTML = '';
@@ -1008,6 +1061,109 @@
             });
         }
 
+        // Генерация рецептов через Gemini
+        async function fetchRecipes(isMore = false) {
+            const homeItems = items.filter(i => i.status === 'home');
+            if (homeItems.length === 0) return;
+
+            if (!isMore) {
+                generatedRecipeTitles = [];
+            }
+
+            const subtitleEl = document.getElementById('recipesSubtitle');
+            const listEl = document.getElementById('recipesList');
+            const moreBtn = document.getElementById('moreRecipesBtn');
+
+            document.getElementById('recipesModal').classList.add('open');
+            subtitleEl.innerText = isMore
+                ? 'Придумываем новые варианты, не похожие на предыдущие...'
+                : 'Gemini изучает продукты в вашем холодильнике...';
+
+            if (!isMore) {
+                listEl.innerHTML = '<div style="text-align:center; padding: 24px 0; font-size: 28px;">🍳</div>';
+            }
+            moreBtn.disabled = true;
+            moreBtn.innerText = '⏳ Генерируем...';
+
+            const payloadItems = homeItems.map(i => ({
+                name: i.name,
+                quantity: i.quantity || '',
+                daysAgo: getDaysAgo(i.updated_at || i.created_at)
+            }));
+
+            try {
+                const res = await fetch(`${NOTIFY_WORKER_URL}/recipes`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        items: payloadItems,
+                        excludeTitles: generatedRecipeTitles
+                    })
+                });
+
+                const data = await res.json();
+                if (!res.ok) {
+                    throw new Error(data.error || 'Ошибка получения рецептов');
+                }
+
+                const recipes = Array.isArray(data.recipes) ? data.recipes : [];
+                if (recipes.length === 0) {
+                    throw new Error('Не удалось подобрать блюда из этих продуктов');
+                }
+
+                recipes.forEach(r => {
+                    if (r.title) generatedRecipeTitles.push(r.title);
+                });
+
+                subtitleEl.innerText = `Подобрано на основе ${homeItems.length} продуктов дома:`;
+                listEl.innerHTML = '';
+
+                recipes.forEach(recipe => {
+                    const card = document.createElement('div');
+                    card.className = 'recipe-card';
+
+                    const ingHtml = (recipe.ingredients || [])
+                        .map(ing => `<li>${escapeHtml(ing)}</li>`)
+                        .join('');
+
+                    const stepsHtml = (recipe.steps || [])
+                        .map(st => `<li>${escapeHtml(st)}</li>`)
+                        .join('');
+
+                    card.innerHTML = `
+                        <div class="recipe-header">
+                            <div class="recipe-title">${escapeHtml(recipe.title || 'Блюдо')}</div>
+                            ${recipe.time ? `<div class="recipe-time">⏱ ${escapeHtml(recipe.time)}</div>` : ''}
+                        </div>
+                        ${recipe.macros ? `<div class="recipe-macros">${escapeHtml(recipe.macros)}</div>` : ''}
+                        <div class="recipe-section-title">Ингредиенты:</div>
+                        <ul class="recipe-list">${ingHtml}</ul>
+                        <div class="recipe-section-title">Приготовление:</div>
+                        <ol class="recipe-list">${stepsHtml}</ol>
+                    `;
+                    listEl.appendChild(card);
+                });
+
+                moreBtn.style.display = 'block';
+                moreBtn.disabled = false;
+                moreBtn.innerText = '🔄 Придумать ещё';
+                if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+            } catch (err) {
+                console.error(err);
+                subtitleEl.innerText = 'Не удалось составить рецепты:';
+                listEl.innerHTML = `<p style="color: var(--danger);">${escapeHtml(err.message)}</p>`;
+                moreBtn.style.display = 'block';
+                moreBtn.disabled = false;
+                moreBtn.innerText = '🔄 Попробовать снова';
+            }
+        }
+
+        document.getElementById('openRecipesBtn').onclick = () => fetchRecipes(false);
+        document.getElementById('moreRecipesBtn').onclick = () => fetchRecipes(true);
+        document.getElementById('closeRecipesBtn').onclick = () => {
+            document.getElementById('recipesModal').classList.remove('open');
+        };
+
         // Управление участниками
         async function openMembersModal() {
             document.getElementById('membersSpaceName').innerText = getSpaceTitle(currentSpace);
@@ -1035,7 +1191,6 @@
                 const members = [];
                 snap.forEach(d => members.push({ id: d.id, ...d.data() }));
 
-                // Сортируем: владелец первый
                 members.sort((a, b) => (a.id === ownerId ? -1 : b.id === ownerId ? 1 : 0));
 
                 members.forEach(member => {
@@ -1078,11 +1233,9 @@
         async function kickMember(targetId, targetName) {
             if (!isCurrentSpaceOwner()) return;
             try {
-                // Добавляем в бан-лист пространства (чтобы не мог войти снова по старой ссылке)
                 await updateDoc(doc(db, "spaces", currentSpace), {
                     banned_users: arrayUnion(targetId)
                 });
-                // Удаляем код пространства из профиля пользователя
                 await updateDoc(doc(db, "users", targetId), {
                     spaces: arrayRemove(currentSpace)
                 });
@@ -1224,7 +1377,7 @@
             render();
         };
 
-        // Переименование (синхронизируется для всех участников)
+        // Переименование
         function openSpaceModal() {
             if (!isCurrentSpaceOwner()) return;
             document.getElementById('spaceTitleInput').value = spacesMeta[currentSpace]?.title || userProfile?.space_names?.[currentSpace] || '';
