@@ -281,6 +281,28 @@
             color: var(--button-text);
         }
 
+        /* Поле поиска по ингредиенту/пожеланию */
+        .idea-query-row {
+            display: flex;
+            gap: 6px;
+        }
+        .idea-query-row input[type="text"] {
+            flex: 1;
+            padding: 9px 11px;
+            font-size: 13.5px;
+        }
+        .idea-query-row button {
+            background: var(--button);
+            color: var(--button-text);
+            border: none;
+            border-radius: 9px;
+            padding: 0 13px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
         /* Карточки рецептов и идей */
         .recipe-card {
             background: var(--input-bg);
@@ -474,16 +496,20 @@
         <div class="list" id="itemsList"></div>
     </div>
 
-    <!-- Модалка идей для покупок (Быстро / Чуть дольше + выбор ингредиентов) -->
+    <!-- Модалка идей для покупок (Быстро / Чуть дольше + фильтр по продукту + выбор ингредиентов) -->
     <div class="modal" id="ideasModal">
         <div class="modal-content">
             <!-- Шаг 1: Выбор рецепта из 3 идей -->
-            <div id="ideasStepList" style="display: flex; flex-direction: column; gap: 12px;">
+            <div id="ideasStepList" style="display: flex; flex-direction: column; gap: 11px;">
                 <h3>💡 Идеи для покупок и готовки</h3>
                 <div class="mode-switch">
                     <button type="button" class="mode-btn active" id="modeFastBtn">⚡ Быстро (до 20 мин)</button>
                     <button type="button" class="mode-btn" id="modeLongBtn">🍲 Чуть дольше (30–60 мин)</button>
                 </div>
+                <form class="idea-query-row" id="ideaQueryForm">
+                    <input type="text" id="ideaQueryInput" placeholder="Пожелание или продукт (напр. курица)..." autocomplete="off">
+                    <button type="submit">Найти</button>
+                </form>
                 <p id="ideasSubtitle">Нажмите на понравившееся блюдо, чтобы выбрать ингредиенты для списка покупок:</p>
                 <div id="ideasList" style="display: flex; flex-direction: column; gap: 10px;"></div>
                 <button class="btn-full secondary" id="moreIdeasBtn" style="display: none;">🔄 Другие 3 идеи</button>
@@ -1200,7 +1226,7 @@
             });
         }
 
-        // === ИДЕИ ДЛЯ СПИСКА ПОКУПОК (БЫСТРО / ЧУТЬ ДОЛЬШЕ + РЕДАКТОР ИНГРЕДИЕНТОВ) ===
+        // === ИДЕИ ДЛЯ СПИСКА ПОКУПОК (БЫСТРО / ЧУТЬ ДОЛЬШЕ + ФИЛЬТР ПО ПРОДУКТУ + РЕДАКТОР ИНГРЕДИЕНТОВ) ===
         function isAlreadyAtHome(ingName) {
             const cleanIng = ingName.toLowerCase().trim();
             if (cleanIng.length < 3) return false;
@@ -1228,13 +1254,15 @@
                 generatedIdeaTitles = [];
             }
 
+            const userQuery = document.getElementById('ideaQueryInput').value.trim();
             const subtitleEl = document.getElementById('ideasSubtitle');
             const listEl = document.getElementById('ideasList');
             const moreBtn = document.getElementById('moreIdeasBtn');
 
+            const queryLabel = userQuery ? ` с запросом «${userQuery}»` : '';
             subtitleEl.innerText = currentIdeaMode === 'fast'
-                ? 'Подбираем 3 быстрых блюда (до 20 минут)...'
-                : 'Подбираем 3 основательных блюда (30–60 минут)...';
+                ? `Подбираем 3 быстрых блюда${queryLabel} (до 20 минут)...`
+                : `Подбираем 3 основательных блюда${queryLabel} (30–60 минут)...`;
 
             listEl.innerHTML = '<div style="text-align:center; padding: 24px 0; font-size: 28px;">💡</div>';
             moreBtn.disabled = true;
@@ -1248,6 +1276,7 @@
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
                         mode: currentIdeaMode,
+                        userQuery: userQuery,
                         homeItems: homeNames,
                         excludeTitles: generatedIdeaTitles
                     })
@@ -1399,6 +1428,10 @@
         }
 
         document.getElementById('openIdeasBtn').onclick = () => fetchIdeas(false);
+        document.getElementById('ideaQueryForm').onsubmit = (e) => {
+            e.preventDefault();
+            fetchIdeas(false);
+        };
         document.getElementById('modeFastBtn').onclick = () => setIdeaMode('fast');
         document.getElementById('modeLongBtn').onclick = () => setIdeaMode('long');
         document.getElementById('moreIdeasBtn').onclick = () => fetchIdeas(true);
@@ -1437,7 +1470,6 @@
             await Promise.all(addPromises);
             showToast('🛒', 'Добавлено в покупки', `${toAdd.length} поз. для блюда «${recipeTitle}»`);
 
-            // Отправляем одно общее пуш-уведомление участникам хранилища
             const summaryList = toAdd.map(i => `${i.name.trim()}${i.quantity.trim() ? ` (${i.quantity.trim()})` : ''}`).join(', ');
             notifySpaceMembers(`продукты для «${recipeTitle}»: ${summaryList}`, '', 'added');
 
